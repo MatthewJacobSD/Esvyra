@@ -25,8 +25,7 @@ export function driveMockMode() {
 export const isMockConnection = (connection) => connection?.refreshToken === MOCK_TOKEN;
 
 export function redirectUri() {
-  const app = process.env.APP_URL ?? "http://localhost:5173";
-  return process.env.GOOGLE_REDIRECT_URI ?? `${app.replace(/\/$/, "")}/api/drive/callback`;
+  return process.env.GOOGLE_REDIRECT_URI ?? `${appUrl()}/api/drive/callback`;
 }
 
 function oauth() {

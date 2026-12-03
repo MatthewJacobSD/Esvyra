@@ -17,8 +17,8 @@ import {
 import { audit, requirePermission } from "../lib/permissions.js";
 import { MOCK_EMAIL, MOCK_TOKEN, mockDrive } from "../lib/mockDrive.js";
 import { encrypt, sign, verify } from "../lib/secrets.js";
+import { appUrl } from "../lib/appUrl.js";
 
-const appUrl = () => (process.env.APP_URL ?? "http://localhost:5173").replace(/\/$/, "");
 
 // /api/workspaces/:workspaceId/drive
 export const workspaceDrive = Router({ mergeParams: true });
