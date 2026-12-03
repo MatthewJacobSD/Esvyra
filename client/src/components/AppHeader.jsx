@@ -4,6 +4,7 @@ import Avatar from "./Avatar.jsx";
 
 const NAV = [
   { to: "/app", label: "Workspace" },
+  { to: "/app/automations", label: "Automations" },
   { to: "/app/profile", label: "Profile" },
 ];
 
