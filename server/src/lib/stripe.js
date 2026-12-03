@@ -1,4 +1,5 @@
 import Stripe from "stripe";
+import { isContactSales } from "@esvyra/shared/plans";
 
 if (!process.env.STRIPE_SECRET_KEY) {
   console.warn("[billing] STRIPE_SECRET_KEY is not set; billing endpoints will fail.");
@@ -23,5 +24,5 @@ export function parseLookupKey(key) {
 // A plan can be bought through Checkout only if it has a numeric price above 0.
 // Free plans and contact-sales plans (no price) are excluded.
 export function isSelfServe(plan) {
-  return Boolean(plan) && typeof plan.priceMonthly === "number" && plan.priceMonthly > 0;
+  return Boolean(plan) && !isContactSales(plan) && plan.priceMonthly > 0;
 }

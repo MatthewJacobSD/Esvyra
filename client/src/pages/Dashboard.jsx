@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { PLANS, priceFor } from "@esvyra/shared/plans";
+import { PLANS, isContactSales, priceFor } from "@esvyra/shared/plans";
 import { api } from "../lib/api.js";
 import { Link, navigate } from "../lib/router.jsx";
 import { supabase } from "../lib/supabase.js";
@@ -98,8 +98,8 @@ function PlanPicker({ workspace }) {
       <div className="plan-grid">
         {PLANS.map((plan) => {
           const current = plan.id === workspace.plan;
-          const selfServe = typeof plan.priceMonthly === "number" && plan.priceMonthly > 0;
-          const contactOnly = typeof plan.priceMonthly !== "number";
+          const contactOnly = isContactSales(plan);
+          const selfServe = !contactOnly && plan.priceMonthly > 0;
           const highlight = intended?.plan === plan.id && !current;
           return (
             <div key={plan.id} className={`plan-tile${current ? " is-current" : ""}${highlight ? " is-intended" : ""}`}>
@@ -111,7 +111,7 @@ function PlanPicker({ workspace }) {
               {current ? (
                 <span className="pill">Current plan</span>
               ) : contactOnly ? (
-                <a className="button button--ghost button--small" href={plan.contactUrl ?? "mailto:sales@esvyra.com"}>
+                <a className="button button--ghost button--small" href={plan.contactUrl}>
                   Contact sales
                 </a>
               ) : !selfServe || subscribed ? null : (
