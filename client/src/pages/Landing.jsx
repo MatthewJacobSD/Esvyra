@@ -4,6 +4,13 @@ import SiteFooter from "../components/SiteFooter.jsx";
 import SiteNav from "../components/SiteNav.jsx";
 import Pricing from "./Pricing.jsx";
 
+// Unsplash photo, hotlinked as Unsplash's guidelines require, with credit shown on the hero.
+const HERO_PHOTO = {
+  src: "https://images.unsplash.com/photo-1779223645971-64c5bfe95a3b?auto=format&fit=crop&w=2400&q=75",
+  author: "Bernd Dittrich",
+  authorUrl: "https://unsplash.com/@hdbernd",
+};
+
 const METHOD = [
   { letter: "E", word: "Engage", text: "Bring every client, brief and contact into one shared workspace." },
   { letter: "S", word: "Strategize", text: "Plan campaigns with goals, budgets and owners agreed up front." },
@@ -67,21 +74,34 @@ export default function Landing() {
       <SiteNav />
 
       <section className="hero">
+        <div className="hero__bg" aria-hidden="true" />
         <div className="container hero__inner">
-          <div className="hero__copy">
-            <p className="eyebrow">Engage · Strategize · Visualize · Yield · Report · Automate</p>
-            <h1 className="hero__title">
-              Run every client campaign <span className="accent">from one place.</span>
-            </h1>
-            <p className="hero__lead">
-              Esvyra gives agencies and growing teams one workspace to plan campaigns, manage
-              clients and prove results, without juggling spreadsheets and chat threads.
-            </p>
-            <div className="hero__cta">
-              <Link to="/signup" className="btn btn--primary btn--lg">Start free</Link>
-              <a href="#method" className="btn btn--outline btn--lg">See how it works</a>
-            </div>
+          <p className="hero__eyebrow">Engage · Strategize · Visualize · Yield · Report · Automate</p>
+          <h1 className="hero__title">Esvyra</h1>
+          <p className="hero__subtitle">Run every client campaign from one place.</p>
+          <p className="hero__lead">
+            One calm workspace for agencies and growing teams to plan campaigns, manage clients and
+            prove results, without juggling spreadsheets and chat threads.
+          </p>
+          <div className="hero__cta">
+            <Link to="/signup" className="btn btn--primary btn--lg">Start free</Link>
+            <a href="#method" className="btn btn--outline btn--lg">See how it works</a>
           </div>
+        </div>
+        <p className="hero__credit">
+          Photo by{" "}
+          <a href={`${HERO_PHOTO.authorUrl}?utm_source=esvyra&utm_medium=referral`} target="_blank" rel="noreferrer">
+            {HERO_PHOTO.author}
+          </a>{" "}
+          on{" "}
+          <a href="https://unsplash.com/?utm_source=esvyra&utm_medium=referral" target="_blank" rel="noreferrer">
+            Unsplash
+          </a>
+        </p>
+      </section>
+
+      <section className="peek">
+        <div className="container">
           <HeroPreview />
         </div>
       </section>
