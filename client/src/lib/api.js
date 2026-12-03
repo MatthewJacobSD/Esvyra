@@ -22,7 +22,11 @@ export async function api(path, { method = "GET", body } = {}) {
   const payload = await res.json().catch(() => ({}));
   if (!res.ok) {
     if ([502, 503, 504].includes(res.status) && !payload.error) {
-      throw new Error("The Esvyra API server isn't responding. Make sure it's running (npm run dev) and check its terminal for errors.");
+      throw new Error(
+        import.meta.env.DEV
+          ? "The Esvyra API server isn't responding. Make sure it's running (npm run dev) and check its terminal for errors."
+          : "Esvyra's server is waking up. Give it a few seconds and try again.",
+      );
     }
     throw new Error(payload.error ?? `Something went wrong (${res.status}). Please try again.`);
   }
