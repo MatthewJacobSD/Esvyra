@@ -2,7 +2,7 @@
 
 Date: 2026-12-03  
 Branch: main  
-Latest commit: 84e354d (Pin Node engine to 22.x to avoid Vercel major-upgrade warning)
+Latest commit: 4b356ec (Add Vite config to suppress chunk size warning)
 
 ## 1. Build and tests
 
