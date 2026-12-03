@@ -98,6 +98,7 @@ model Workspace {
   creators     Creator[]
   payouts      Payout[]
   devices      Device[]
+  chatRooms    ChatRoom[]
   auditEvents  AuditEvent[]
   drive        DriveConnection?
   socialBrands SocialBrand[]
@@ -120,6 +121,8 @@ model User {
   campaignsCreated Campaign[]        @relation("CampaignCreatedBy")
   tasksAssigned    Task[]            @relation("TaskAssignee")
   tasksCreated     Task[]            @relation("TaskCreatedBy")
+  chatMemberships  ChatRoomMember[]
+  chatMessages     ChatMessage[]
   ownedOrganisations Organisation[] @relation("OrgOwner")
   organisationMemberships OrganisationMember[]
   auditEvents      AuditEvent[]      @relation("AuditActor")
@@ -386,6 +389,51 @@ model Device {
 
   @@index([workspaceId])
   @@map("devices")
+}
+
+model ChatRoom {
+  id          String   @id @default(uuid()) @db.Uuid
+  workspaceId String   @db.Uuid
+  name        String
+  kind        String   @default("group")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  workspace Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  members   ChatRoomMember[]
+  messages  ChatMessage[]
+
+  @@index([workspaceId])
+  @@map("chat_rooms")
+}
+
+model ChatRoomMember {
+  id        String   @id @default(uuid()) @db.Uuid
+  roomId    String   @db.Uuid
+  userId    String   @db.Uuid
+  role      String   @default("member")
+  createdAt DateTime @default(now())
+
+  room ChatRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([roomId, userId])
+  @@index([userId])
+  @@map("chat_room_members")
+}
+
+model ChatMessage {
+  id        String   @id @default(uuid()) @db.Uuid
+  roomId    String   @db.Uuid
+  senderId  String?  @db.Uuid
+  body      String
+  createdAt DateTime @default(now())
+
+  room   ChatRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  sender User?    @relation(fields: [senderId], references: [id], onDelete: SetNull)
+
+  @@index([roomId, createdAt])
+  @@map("chat_messages")
 }
 
 model Organisation {

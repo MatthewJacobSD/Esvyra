@@ -29,6 +29,7 @@ const Payouts = lazy(() => import("./pages/app/Payouts.jsx"));
 const Organisations = lazy(() => import("./pages/app/Organisations.jsx"));
 const Devices = lazy(() => import("./pages/app/Devices.jsx"));
 const Onboarding = lazy(() => import("./pages/app/Onboarding.jsx"));
+const Chat = lazy(() => import("./pages/app/Chat.jsx"));
 
 const ROUTES = {
   "/": Landing,
@@ -56,6 +57,7 @@ const ROUTES = {
   "/app/organisations": Organisations,
   "/app/devices": Devices,
   "/app/onboarding": Onboarding,
+  "/app/chat": Chat,
   "/app/workspace": Workspace,
   "/app/profile": Profile,
 };

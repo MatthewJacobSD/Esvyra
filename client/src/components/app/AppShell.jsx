@@ -22,6 +22,7 @@ const NAV = [
   { to: "/app/payouts", label: "Payouts", icon: "revenue" },
   { to: "/app/organisations", label: "Organisations", icon: "team" },
   { to: "/app/devices", label: "Devices", icon: "integrations" },
+  { to: "/app/chat", label: "Chat", icon: "team" },
   { to: "/app/automations", label: "Automations", icon: "automations" },
   { to: "/app/revenue", label: "Revenue", icon: "revenue" },
   { to: "/app/integrations", label: "Integrations", icon: "integrations" },
