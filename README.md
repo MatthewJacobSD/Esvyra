@@ -43,6 +43,20 @@ npm run db:generate   # regenerate the client
 npm run db:studio     # browse data
 ```
 
+## File uploads (Supabase Storage)
+
+Avatars, cover banners and the Media library upload straight from the browser to
+Supabase Storage with the signed-in user's token. Run `supabase/storage.sql` once
+in the Supabase SQL editor. It creates two buckets, each limited to the owner's
+`<user id>/` folder:
+
+- `profile-media` (public, images up to 8 MB): avatars and cover banners.
+- `attachments` (private, images up to 10 MB and videos up to 50 MB): read through 1-hour signed URLs.
+
+The chosen photo and cover are saved on the Supabase user as
+`user_metadata.esvyra_avatar_url`, `esvyra_banner_url` and `esvyra_banner_preset`,
+separate from Google's `avatar_url` so a Google sign-in never overwrites them.
+
 ## Accounts and billing
 
 - **Sign-up / log-in**: Supabase Auth in the browser: Google, or email + password with confirmation, resend and password reset. The API verifies the access token on every request and creates a matching `users` row.

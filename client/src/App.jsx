@@ -15,6 +15,7 @@ const Automations = lazy(() => import("./pages/app/Automations.jsx"));
 const Revenue = lazy(() => import("./pages/app/Revenue.jsx"));
 const Workspace = lazy(() => import("./pages/app/Workspace.jsx"));
 const Profile = lazy(() => import("./pages/app/Profile.jsx"));
+const Media = lazy(() => import("./pages/app/Media.jsx"));
 
 const ROUTES = {
   "/": Landing,
@@ -30,6 +31,7 @@ const ROUTES = {
   "/app/revenue": Revenue,
   "/app/workspace": Workspace,
   "/app/profile": Profile,
+  "/app/media": Media,
 };
 
 export default function App() {

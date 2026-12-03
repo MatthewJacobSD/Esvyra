@@ -1,0 +1,59 @@
+.theme-toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  cursor: pointer;
+  transition: border-color 0.2s ease, transform 0.2s ease, background 0.3s ease, color 0.3s ease;
+}
+.theme-toggle:hover { border-color: var(--color-accent); transform: rotate(-12deg); }
+.theme-toggle:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.theme-toggle svg { overflow: visible; }
+
+.theme-toggle__core,
+.theme-toggle__bite,
+.theme-toggle__rays {
+  transform-box: view-box;
+  transform-origin: 12px 12px;
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+}
+/* Dark: the core grows into a moon, a shadow bites it, rays fold in. */
+[data-theme="dark"] .theme-toggle__core { transform: scale(1.65); }
+[data-theme="dark"] .theme-toggle__bite { transform: translate(-7px, 3px); }
+[data-theme="dark"] .theme-toggle__rays { transform: rotate(-60deg) scale(0.4); opacity: 0; }
+
+/* On dark chrome (auth art, dusk shells) the toggle stays translucent. */
+.theme-toggle--glass {
+  border-color: rgba(251, 246, 241, 0.22);
+  background: rgba(17, 12, 39, 0.35);
+  color: #fbf6f1;
+  backdrop-filter: blur(8px);
+}
+
+/* ---------- Theme switch transitions ---------- */
+/* View Transitions: the new theme grows as a circle from the toggle. */
+.theme-revealing::view-transition-old(root),
+.theme-revealing::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+.theme-revealing::view-transition-new(root) {
+  animation: theme-reveal 0.7s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+@keyframes theme-reveal {
+  from { clip-path: circle(0 at var(--reveal-x) var(--reveal-y)); }
+  to { clip-path: circle(var(--reveal-r) at var(--reveal-x) var(--reveal-y)); }
+}
+
+/* Fallback for browsers without View Transitions: a soft colour cross-fade. */
+.theme-fading,
+.theme-fading *,
+.theme-fading *::before,
+.theme-fading *::after {
+  transition: background-color 0.5s ease, color 0.5s ease, border-color 0.5s ease, fill 0.5s ease, stroke 0.5s ease !important;
+}

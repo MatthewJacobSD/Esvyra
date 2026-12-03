@@ -17,6 +17,7 @@ const P = {
   check: "M5 12.5l4.2 4.2L19 7",
   external: "M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5",
   home: "M3 11l9-7 9 7M5 10v10h14V10",
+  media: "M4 5h16v14H4zM4 15l4.5-4.5 4 4 2.5-2.5L20 17M15.5 9.5h.01",
 };
 
 export default function Icon({ name, size = 18, className = "" }) {

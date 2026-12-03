@@ -3,6 +3,7 @@ import { Link, navigate, useLocation } from "../../lib/router.jsx";
 import { supabase } from "../../lib/supabase.js";
 import { useSession } from "../../lib/useSession.js";
 import Avatar from "../Avatar.jsx";
+import ThemeToggle from "../ThemeToggle.jsx";
 import { LogoMark } from "../brand/Logo.jsx";
 import { PageLoader } from "../brand/Loader.jsx";
 import { toast } from "../feedback/toast.js";
@@ -16,6 +17,7 @@ const NAV = [
   { to: "/app/integrations", label: "Integrations", icon: "integrations" },
   { to: "/app/automations", label: "Automations", icon: "automations", badge: "2" },
   { to: "/app/revenue", label: "Revenue", icon: "revenue" },
+  { to: "/app/media", label: "Media", icon: "media" },
 ];
 const NAV_BOTTOM = [
   { to: "/app/workspace", label: "Workspace", icon: "workspace" },
@@ -100,6 +102,7 @@ export default function AppShell({ title, eyebrow, actions, children }) {
             <kbd>Ctrl K</kbd>
           </button>
           <div className="appbar__right">
+            <ThemeToggle className="theme-toggle--app" />
             <button type="button" className="icon-btn" aria-label="Notifications" onClick={() => toast.info("You're all caught up", { body: "3 updates were read earlier today." })}>
               <Icon name="bell" />
               <span className="icon-btn__dot" aria-hidden="true" />
