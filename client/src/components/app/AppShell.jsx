@@ -24,6 +24,7 @@ const NAV = [
   { to: "/app/devices", label: "Devices", icon: "integrations" },
   { to: "/app/chat", label: "Chat", icon: "team" },
   { to: "/app/automations", label: "Automations", icon: "automations" },
+  { to: "/app/scheduler", label: "Post scheduler", icon: "calendar" },
   { to: "/app/revenue", label: "Revenue", icon: "revenue" },
   { to: "/app/integrations", label: "Integrations", icon: "integrations" },
 ];
