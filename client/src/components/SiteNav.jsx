@@ -26,6 +26,26 @@ export default function SiteNav() {
   }, []);
   const close = () => setOpen(false);
 
+  // Scroll-spy: underline the section currently in view on the landing page.
+  const [current, setCurrent] = useState("");
+  useEffect(() => {
+    if (!onLanding) return setCurrent("");
+    const els = SECTIONS.map((s) => document.getElementById(s.id)).filter(Boolean);
+    if (!els.length) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (e.isIntersecting) setCurrent(e.target.id);
+          else setCurrent((c) => (c === e.target.id ? "" : c));
+        }
+      },
+      { rootMargin: "-45% 0px -50% 0px" },
+    );
+    els.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, [onLanding]);
+  const linkClass = (id) => `ulink${current === id ? " is-active" : ""}`;
+
   // Close the mobile menu after navigating or pressing Escape.
   useEffect(close, [pathname]);
   useEffect(() => {
@@ -38,11 +58,11 @@ export default function SiteNav() {
   const sectionHref = (id) => (onLanding ? `#${id}` : `/#${id}`);
 
   const actions = session ? (
-    <Link to="/app" className="btn btn--primary" onClick={close}>Open app</Link>
+    <Link to="/app" className="nav__cta" onClick={close}>Open app</Link>
   ) : (
     <>
-      <Link to="/login" className={`btn ${open ? "btn--outline" : "btn--ghost"}`} onClick={close}>Log in</Link>
-      <Link to="/signup" className="btn btn--primary" onClick={close}>Get started</Link>
+      <Link to="/login" className="ulink" onClick={close}>Log in</Link>
+      <Link to="/signup" className="nav__cta" onClick={close}>Get started</Link>
     </>
   );
 
@@ -57,9 +77,16 @@ export default function SiteNav() {
           </Link>
           <nav className="nav__links" aria-label="Main">
             {SECTIONS.map((s) => (
-              <a key={s.id} href={sectionHref(s.id)}>{s.label}</a>
+              <a
+                key={s.id}
+                href={sectionHref(s.id)}
+                className={linkClass(s.id)}
+                aria-current={current === s.id ? "location" : undefined}
+              >
+                {s.label}
+              </a>
             ))}
-            <a href="mailto:sales@esvyra.com">Contact</a>
+            <a href="mailto:sales@esvyra.com" className="ulink">Contact</a>
           </nav>
           <div className="nav__actions">{actions}</div>
           <button
@@ -75,7 +102,9 @@ export default function SiteNav() {
         </div>
         <nav id="nav-panel" className="nav__panel" aria-label="Main">
           {SECTIONS.map((s) => (
-            <a key={s.id} href={sectionHref(s.id)} onClick={close}>{s.label}</a>
+            <a key={s.id} href={sectionHref(s.id)} className={current === s.id ? "is-active" : undefined} onClick={close}>
+              {s.label}
+            </a>
           ))}
           <a href="mailto:sales@esvyra.com" onClick={close}>Contact</a>
           <div className="nav__panel-actions">{actions}</div>
