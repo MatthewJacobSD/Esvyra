@@ -16,6 +16,7 @@ import { campaigns } from "./routes/campaigns.js";
 import { tasks } from "./routes/tasks.js";
 import { creators } from "./routes/creators.js";
 import { payouts } from "./routes/payouts.js";
+import { organisations } from "./routes/organisations.js";
 
 // The built React app. Present after `npm run build`; absent in local dev,
 // where Vite serves the client on its own port.
@@ -66,6 +67,7 @@ export function createApp() {
   app.use("/api/scheduler/media", schedulerMedia);
   app.use("/api/drive", driveCallback);
   app.use("/api/files", files);
+  app.use("/api/organisations", organisations);
   app.use("/api", account);
 
   app.use("/api", (_req, res) => {

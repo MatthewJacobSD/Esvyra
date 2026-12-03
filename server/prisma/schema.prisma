@@ -119,6 +119,8 @@ model User {
   campaignsCreated Campaign[]        @relation("CampaignCreatedBy")
   tasksAssigned    Task[]            @relation("TaskAssignee")
   tasksCreated     Task[]            @relation("TaskCreatedBy")
+  ownedOrganisations Organisation[] @relation("OrgOwner")
+  organisationMemberships OrganisationMember[]
   auditEvents      AuditEvent[]      @relation("AuditActor")
   driveConnections DriveConnection[]
 
@@ -365,4 +367,38 @@ model Payout {
 
   @@index([workspaceId])
   @@map("payouts")
+}
+
+model Organisation {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  slug      String   @unique
+  parentId  String?  @db.Uuid
+  ownerId   String?  @db.Uuid
+  isRoot    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  parent   Organisation?          @relation("OrgParent", fields: [parentId], references: [id], onDelete: SetNull)
+  children Organisation[]         @relation("OrgParent")
+  owner    User?                  @relation("OrgOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  members  OrganisationMember[]
+
+  @@index([parentId])
+  @@map("organisations")
+}
+
+model OrganisationMember {
+  id        String   @id @default(uuid()) @db.Uuid
+  orgId     String   @db.Uuid
+  userId    String   @db.Uuid
+  role      String   @default("member")
+  createdAt DateTime @default(now())
+
+  org  Organisation @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  user User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([orgId, userId])
+  @@index([userId])
+  @@map("organisation_members")
 }
