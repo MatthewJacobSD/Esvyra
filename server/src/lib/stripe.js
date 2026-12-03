@@ -15,7 +15,13 @@ export function lookupKey(planId, interval) {
 }
 
 export function parseLookupKey(key) {
-  const m = /^esvyra_(pro|business)_(monthly|yearly)$/.exec(key ?? "");
+  const m = /^esvyra_([a-z0-9]+)_(monthly|yearly)$/.exec(key ?? "");
   if (!m) return null;
   return { plan: m[1].toUpperCase(), interval: m[2].toUpperCase() };
+}
+
+// A plan can be bought through Checkout only if it has a numeric price above 0.
+// Free plans and contact-sales plans (no price) are excluded.
+export function isSelfServe(plan) {
+  return Boolean(plan) && typeof plan.priceMonthly === "number" && plan.priceMonthly > 0;
 }

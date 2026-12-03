@@ -3,7 +3,7 @@
 // Usage: npm run stripe:setup -w server
 import Stripe from "stripe";
 import { PLANS, priceFor } from "@esvyra/shared/plans";
-import { lookupKey } from "../src/lib/stripe.js";
+import { isSelfServe, lookupKey } from "../src/lib/stripe.js";
 
 const key = process.env.STRIPE_SECRET_KEY;
 if (!key) {
@@ -15,7 +15,7 @@ if (!key.startsWith("sk_test_")) {
 }
 const stripe = new Stripe(key);
 
-for (const plan of PLANS.filter((p) => p.priceMonthly > 0)) {
+for (const plan of PLANS.filter(isSelfServe)) {
   const existing = await stripe.products.search({ query: `metadata['planId']:'${plan.id}'` });
   const product =
     existing.data[0] ??

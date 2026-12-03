@@ -1,5 +1,6 @@
 import express, { Router } from "express";
 import { prisma } from "../db.js";
+import { getPlan } from "@esvyra/shared/plans";
 import { parseLookupKey, stripe } from "../lib/stripe.js";
 
 export const stripeWebhook = Router();
@@ -25,6 +26,9 @@ async function syncSubscription(subscriptionId) {
   });
   const item = sub.items.data[0];
   const parsed = parseLookupKey(item?.price?.lookup_key);
+  if (parsed && getPlan(parsed.plan).id !== parsed.plan) {
+    console.warn(`[stripe] unknown plan in lookup key ${item.price.lookup_key}`);
+  }
   const status = STATUS[sub.status] ?? "PAST_DUE";
   const ended = status === "CANCELED";
 

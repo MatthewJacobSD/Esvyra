@@ -1,8 +1,9 @@
 import { Router } from "express";
+import { PLANS } from "@esvyra/shared/plans";
 import { prisma } from "../db.js";
 import { requireMember, requireUser } from "../lib/auth.js";
 import { HttpError } from "../lib/errors.js";
-import { lookupKey, stripe } from "../lib/stripe.js";
+import { isSelfServe, lookupKey, stripe } from "../lib/stripe.js";
 
 export const billing = Router({ mergeParams: true });
 billing.use(requireUser, requireMember("OWNER", "ADMIN"));
@@ -28,12 +29,14 @@ async function ensureCustomer(workspace, user) {
   return customer.id;
 }
 
-// Starts Stripe Checkout for Pro or Business. Seats = current member count.
+// Starts Stripe Checkout for any paid, self-serve plan in shared/plans.js. Seats = current member count.
 billing.post("/checkout", async (req, res) => {
   const s = requireStripe();
   const plan = String(req.body?.plan ?? "").toUpperCase();
   const interval = String(req.body?.interval ?? "MONTHLY").toUpperCase();
-  if (!["PRO", "BUSINESS"].includes(plan)) throw new HttpError(422, "Choose Pro or Business");
+  if (!isSelfServe(PLANS.find((p) => p.id === plan))) {
+    throw new HttpError(422, "This plan can't be bought online");
+  }
   if (!["MONTHLY", "YEARLY"].includes(interval)) throw new HttpError(422, "Invalid billing interval");
 
   const { workspace } = req;

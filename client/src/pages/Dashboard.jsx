@@ -98,17 +98,23 @@ function PlanPicker({ workspace }) {
       <div className="plan-grid">
         {PLANS.map((plan) => {
           const current = plan.id === workspace.plan;
+          const selfServe = typeof plan.priceMonthly === "number" && plan.priceMonthly > 0;
+          const contactOnly = typeof plan.priceMonthly !== "number";
           const highlight = intended?.plan === plan.id && !current;
           return (
             <div key={plan.id} className={`plan-tile${current ? " is-current" : ""}${highlight ? " is-intended" : ""}`}>
               <div className="plan-tile__name">{plan.name}</div>
               <div className="plan-tile__price">
-                €{priceFor(plan, billing)}
-                <span>{plan.priceMonthly ? " /user/mo" : ""}</span>
+                {contactOnly ? "Custom" : `€${priceFor(plan, billing)}`}
+                <span>{selfServe ? " /user/mo" : ""}</span>
               </div>
               {current ? (
                 <span className="pill">Current plan</span>
-              ) : plan.id === "FREE" ? null : subscribed ? null : (
+              ) : contactOnly ? (
+                <a className="button button--ghost button--small" href={plan.contactUrl ?? "mailto:sales@esvyra.com"}>
+                  Contact sales
+                </a>
+              ) : !selfServe || subscribed ? null : (
                 <button
                   className="button button--primary button--small"
                   disabled={!canManage || Boolean(busy)}
