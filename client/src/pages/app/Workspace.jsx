@@ -2,10 +2,12 @@ import { useEffect, useState } from "react";
 import { PLANS, isContactSales, priceFor } from "@esvyra/shared/plans";
 import { api } from "../../lib/api.js";
 import AppShell from "../../components/app/AppShell.jsx";
-import { refreshMe, useMe } from "../../components/app/useMe.js";
+import { refreshMe, useWorkspace } from "../../components/app/useMe.js";
+import { confirmAction } from "../../components/feedback/confirm.jsx";
+import { Link, navigate } from "../../lib/router.jsx";
+import { can, roleName } from "@esvyra/shared/roles";
 import { Skeleton } from "../../components/brand/Loader.jsx";
 import { toast } from "../../components/feedback/toast.js";
-import { TEAM } from "../../data/demo.js";
 import { useSession } from "../../lib/useSession.js";
 import "../App.css";
 
@@ -63,7 +65,7 @@ function PlanPicker({ workspace }) {
   const [billing, setBilling] = useState(intended?.interval === "yearly" ? "yearly" : "monthly");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
-  const canManage = workspace.role === "OWNER" || workspace.role === "ADMIN";
+  const canManage = can(workspace.role, "billing.manage");
   const subscribed = workspace.plan !== "FREE";
 
   async function go(path, body, key) {
@@ -142,15 +144,109 @@ function PlanPicker({ workspace }) {
           .
         </p>
       )}
-      {!canManage && <p className="muted">Only workspace owners and admins can change the plan.</p>}
+      {!canManage && <p className="muted">Only the CEO and Co-CEO can change the plan.</p>}
       {error && <p className="alert alert--error">{error}</p>}
     </div>
   );
 }
 
+function TeamSummary({ workspace }) {
+  const [data, setData] = useState(null);
+  useEffect(() => {
+    api(`/workspaces/${workspace.id}/members`).then(setData).catch(() => setData({ members: [], invites: [] }));
+  }, [workspace.id]);
+  const seats = workspace.planDetails?.limits?.seats;
+  const used = data ? data.members.length + data.invites.length : null;
+  return (
+    <section className="box rise" style={{ "--i": 1 }}>
+      <div className="box__head">
+        <div>
+          <h2 className="box__title">Team</h2>
+          <p className="box__sub">
+            {used == null ? "Loading…" : seats ? `${used} of ${seats} seats used, including open invites.` : `${used} people, including open invites.`}
+          </p>
+        </div>
+        <Link to="/app/team" className="btn-g btn-sm">Manage team and roles</Link>
+      </div>
+      {data && (
+        <ul className="team">
+          {data.members.slice(0, 5).map((m) => (
+            <li key={m.userId}>
+              <span className="team__who"><strong>{m.name || m.email}</strong><small>{m.email}</small></span>
+              <span className={`role role--${m.role.toLowerCase()}`}>{roleName(m.role)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {data && data.members.length > 5 && <p className="muted small">and {data.members.length - 5} more</p>}
+    </section>
+  );
+}
+
+function Settings({ workspace }) {
+  const [name, setName] = useState(workspace.name);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => setName(workspace.name), [workspace.name]);
+
+  async function rename(e) {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      await api(`/workspaces/${workspace.id}`, { method: "PATCH", body: { name } });
+      toast.success("Workspace renamed");
+      await refreshMe();
+    } catch (err) {
+      toast.error("Couldn't rename", { body: err.message });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function remove() {
+    const typed = await confirmAction({
+      title: `Delete ${workspace.name}?`,
+      body: "Members, invites, the upload history and the activity log are deleted for good. Files already in Google Drive stay there.",
+      action: "Delete workspace",
+      danger: true,
+      input: { label: "Type the workspace name to confirm", placeholder: workspace.name, match: workspace.name },
+    });
+    if (!typed) return;
+    try {
+      await api(`/workspaces/${workspace.id}`, { method: "DELETE", body: { confirm: typed } });
+      toast.info("Workspace deleted");
+      await refreshMe();
+      navigate("/app/workspace");
+    } catch (err) {
+      toast.error("Couldn't delete", { body: err.message });
+    }
+  }
+
+  return (
+    <section className="box rise" style={{ "--i": 3 }}>
+      <h2 className="box__title">Settings</h2>
+      <form className="row-form" onSubmit={rename}>
+        <label className="grow">
+          <span className="label">Workspace name</span>
+          <input className="input" minLength={2} maxLength={80} required value={name} onChange={(e) => setName(e.target.value)} />
+        </label>
+        <button className="btn-g" disabled={busy || name.trim() === workspace.name}>Save</button>
+      </form>
+      {can(workspace.role, "workspace.delete") && (
+        <div className="danger-row">
+          <div>
+            <strong>Delete this workspace</strong>
+            <p className="muted small">Cancel any paid plan in Manage billing first.</p>
+          </div>
+          <button type="button" className="btn-g btn-danger" onClick={remove}>Delete workspace</button>
+        </div>
+      )}
+    </section>
+  );
+}
+
 export default function Workspace() {
   const session = useSession();
-  const { me, error } = useMe(Boolean(session));
+  const { me, error, workspace } = useWorkspace(Boolean(session));
   const checkout = new URLSearchParams(window.location.search).get("checkout");
 
   // Stripe's webhook can land a moment after the redirect; refresh once.
@@ -163,7 +259,6 @@ export default function Workspace() {
     if (checkout === "canceled") toast.info("Checkout canceled", { body: "You're still on your current plan." });
   }, [checkout]);
 
-  const workspace = me?.workspaces?.[0];
   const status = workspace && STATUS_LABEL[workspace.subscriptionStatus];
 
   return (
@@ -187,30 +282,13 @@ export default function Workspace() {
               {workspace.plan !== "FREE" && workspace.currentPeriodEnd && (
                 <div><span className="muted small">{workspace.cancelAtPeriodEnd ? "Ends on" : "Renews on"}</span><strong>{formatDate(workspace.currentPeriodEnd)}</strong></div>
               )}
-              <div><span className="muted small">Your role</span><strong>{workspace.role.charAt(0) + workspace.role.slice(1).toLowerCase()}</strong></div>
+              <div><span className="muted small">Your role</span><strong>{roleName(workspace.role)}</strong></div>
             </div>
           </div>
 
-          <section className="box rise" style={{ "--i": 1 }}>
-            <div className="box__head">
-              <div>
-                <h2 className="box__title">Team</h2>
-                <p className="box__sub">Sample teammates for now. Invites arrive with real data.</p>
-              </div>
-              <button type="button" className="btn-g btn-sm" onClick={() => toast.info("Invite sent (preview)", { body: "Invitations will be emailed once team invites ship." })}>Invite teammate</button>
-            </div>
-            <ul className="team">
-              {TEAM.map((m) => (
-                <li key={m.email}>
-                  <span className="dot-avatar" style={{ background: m.color }}>{m.initials}</span>
-                  <span className="team__who"><strong>{m.name}</strong><small>{m.email}</small></span>
-                  <span className="pill">{m.role}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-
+          <TeamSummary workspace={workspace} />
           <div className="rise" style={{ "--i": 2 }}><PlanPicker workspace={workspace} /></div>
+          {can(workspace.role, "workspace.rename") && <Settings workspace={workspace} />}
         </>
       )}
     </AppShell>
