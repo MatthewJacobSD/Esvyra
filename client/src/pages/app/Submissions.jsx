@@ -27,8 +27,11 @@ function DriveBar({ workspaceId, drive, onChange }) {
   async function connect() {
     setBusy(true);
     try {
-      const { url } = await api(`/workspaces/${workspaceId}/drive/connect`, { method: "POST" });
-      window.location.assign(url);
+      const res = await api(`/workspaces/${workspaceId}/drive/connect`, { method: "POST" });
+      if (res.url) return window.location.assign(res.url);
+      toast.success("Mock Drive connected", { body: "Uploads are open. Files are kept on the server until Google Drive is set up." });
+      setBusy(false);
+      onChange();
     } catch (err) {
       toast.error("Couldn't start the Google connection", { body: err.message });
       setBusy(false);
@@ -65,13 +68,17 @@ function DriveBar({ workspaceId, drive, onChange }) {
           <span>
             {!drive.configured
               ? "The server is missing its Google settings. Add them on Render, then connect."
-              : drive.canManage
+              : drive.canManage && drive.mockMode
+                ? "Google isn't set up on the server yet. You can try uploads and review with a mock Drive that keeps files on the server; they may be wiped when the server redeploys."
+                : drive.canManage
                 ? "Connect the Google account that should receive the team's photos and videos. Esvyra creates one folder there and can't see anything else in that Drive."
                 : "Uploads open once your CEO or Co-CEO connects the team's Google Drive."}
           </span>
         </div>
         {drive.canManage && drive.configured && (
-          <button type="button" className="btn-d" onClick={connect} disabled={busy}>{busy ? "Opening Google…" : "Connect Google Drive"}</button>
+          <button type="button" className="btn-d" onClick={connect} disabled={busy}>
+            {drive.mockMode ? (busy ? "Connecting…" : "Use mock Drive") : busy ? "Opening Google…" : "Connect Google Drive"}
+          </button>
         )}
       </div>
     );
@@ -81,9 +88,11 @@ function DriveBar({ workspaceId, drive, onChange }) {
     <div className="drivebar">
       <Icon name="drive" />
       <div className="drivebar__text">
-        <strong>Google Drive connected</strong>
+        <strong>{drive.mock ? "Mock Drive connected" : "Google Drive connected"}</strong>
         <span>
-          {drive.canManage ? (
+          {drive.mock ? (
+            "Google isn't set up yet, so approved files go to a team folder on the Esvyra server instead. They may be wiped when the server redeploys."
+          ) : drive.canManage ? (
             <>Approved files go to <a href={drive.folderUrl} target="_blank" rel="noreferrer">the team folder</a> in {drive.googleEmail}. Files waiting for review sit in <a href={drive.pendingFolderUrl} target="_blank" rel="noreferrer">Pending review</a>.</>
           ) : (
             "Approved uploads are saved to the team's Google Drive folder."
