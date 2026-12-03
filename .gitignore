@@ -8,3 +8,4 @@ server/generated/
 .DS_Store
 .vscode/*
 !.vscode/extensions.json
+.git-old/
