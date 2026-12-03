@@ -7,6 +7,7 @@ import { Skeleton } from "../../components/brand/Loader.jsx";
 import { confirmAction } from "../../components/feedback/confirm.jsx";
 import { toast } from "../../components/feedback/toast.js";
 import { api, upload } from "../../lib/api.js";
+import { connectRealtime } from "../../lib/realtime.js";
 import { useSession } from "../../lib/useSession.js";
 
 const ACCEPT = "image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,image/avif,video/mp4,video/quicktime,video/webm,video/x-matroska,video/x-msvideo,video/mpeg,video/3gpp";
@@ -368,6 +369,11 @@ export default function Submissions() {
 
   useEffect(loadDrive, [loadDrive]);
   useEffect(load, [load]);
+  useEffect(() => {
+    return connectRealtime((msg) => {
+      if (msg.type === "submission.created" || msg.type === "submission.reviewed") load();
+    });
+  }, [load]);
 
   if (meError) {
     return (
