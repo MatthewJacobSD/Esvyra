@@ -12,10 +12,12 @@ datasource db {
 
 // ---------- SaaS core: workspaces, members, plans ----------
 
+// Must match the ids in shared/plans.js. ENTERPRISE is set by hand after a sales deal.
 enum Plan {
   FREE
   PRO
   BUSINESS
+  ENTERPRISE
 }
 
 enum SubscriptionStatus {
