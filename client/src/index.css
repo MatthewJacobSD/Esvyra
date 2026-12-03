@@ -62,3 +62,24 @@ h1, h2, h3 {
 
 /* Boot screen while a lazy page loads */
 .boot { min-height: 100vh; display: grid; place-items: center; background: #110c27; }
+
+/* Scrollbars: a slim dusk thumb with a gold-to-rose glow on hover. */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: #5a3f86 #110c27;
+}
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: #110c27; }
+::-webkit-scrollbar-thumb {
+  border: 2px solid #110c27;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffd39a, #f29ab6 50%, #b79cff);
+  background-clip: padding-box;
+  opacity: 0.8;
+}
+::-webkit-scrollbar-thumb:hover { border-width: 1px; }
+::-webkit-scrollbar-corner { background: #110c27; }
+/* Inner scroll areas (menus, boards) get a quieter version. */
+.cmdk__list::-webkit-scrollbar, .pipeline::-webkit-scrollbar, .demo__board::-webkit-scrollbar, .side__nav::-webkit-scrollbar, .table-wrap::-webkit-scrollbar { width: 6px; height: 6px; }
+.cmdk__list::-webkit-scrollbar-track, .pipeline::-webkit-scrollbar-track, .demo__board::-webkit-scrollbar-track, .side__nav::-webkit-scrollbar-track, .table-wrap::-webkit-scrollbar-track { background: transparent; }
+.cmdk__list::-webkit-scrollbar-thumb, .pipeline::-webkit-scrollbar-thumb, .demo__board::-webkit-scrollbar-thumb, .side__nav::-webkit-scrollbar-thumb, .table-wrap::-webkit-scrollbar-thumb { border: 0; background: rgba(251, 246, 241, 0.18); }
