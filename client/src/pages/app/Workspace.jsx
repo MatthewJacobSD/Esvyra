@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { PLANS, isContactSales, priceFor } from "@esvyra/shared/plans";
-import { api } from "../lib/api.js";
-import AppHeader from "../components/AppHeader.jsx";
-import SiteFooter from "../components/SiteFooter.jsx";
-import { navigate } from "../lib/router.jsx";
-import { useSession } from "../lib/useSession.js";
-import "./App.css";
+import { api } from "../../lib/api.js";
+import AppShell from "../../components/app/AppShell.jsx";
+import { refreshMe, useMe } from "../../components/app/useMe.js";
+import { Skeleton } from "../../components/brand/Loader.jsx";
+import { toast } from "../../components/feedback/toast.js";
+import { TEAM } from "../../data/demo.js";
+import { useSession } from "../../lib/useSession.js";
+import "../App.css";
 
 const STATUS_LABEL = {
   TRIALING: "Trial",
@@ -29,9 +31,11 @@ function CreateWorkspace({ onCreated }) {
     setError("");
     try {
       await api("/workspaces", { method: "POST", body: { name } });
+      toast.success("Workspace created", { body: name });
       onCreated();
     } catch (err) {
       setError(err.message);
+      toast.error("Couldn't create the workspace", { body: err.message });
       setBusy(false);
     }
   }
@@ -144,88 +148,71 @@ function PlanPicker({ workspace }) {
   );
 }
 
-export default function Dashboard() {
+export default function Workspace() {
   const session = useSession();
-  const [me, setMe] = useState(null);
-  const [error, setError] = useState("");
+  const { me, error } = useMe(Boolean(session));
   const checkout = new URLSearchParams(window.location.search).get("checkout");
-
-  const load = useCallback(() => {
-    api("/me").then(setMe).catch((err) => setError(err.message));
-  }, []);
-
-  useEffect(() => {
-    if (session === null) navigate("/login", { replace: true });
-    if (session) load();
-  }, [session, load]);
 
   // Stripe's webhook can land a moment after the redirect; refresh once.
   useEffect(() => {
     if (checkout === "success") {
-      const t = setTimeout(load, 2500);
+      toast.success("Thanks for subscribing", { body: "Your plan updates in a moment." });
+      const t = setTimeout(refreshMe, 2500);
       return () => clearTimeout(t);
     }
-  }, [checkout, load]);
-
-  if (!session) return null;
+    if (checkout === "canceled") toast.info("Checkout canceled", { body: "You're still on your current plan." });
+  }, [checkout]);
 
   const workspace = me?.workspaces?.[0];
   const status = workspace && STATUS_LABEL[workspace.subscriptionStatus];
 
   return (
-    <div className="shell">
-      <AppHeader session={session} name={me?.user?.name} />
+    <AppShell eyebrow="Workspace" title={workspace?.name ?? "Your workspace"}>
+      {error && <p className="alert alert--error">{error}</p>}
+      {!me && !error && (
+        <div className="card"><Skeleton h={22} w="40%" /><Skeleton h={14} w="70%" style={{ marginTop: 14 }} /><Skeleton h={14} w="55%" style={{ marginTop: 10 }} /></div>
+      )}
+      {me && !workspace && <CreateWorkspace onCreated={refreshMe} />}
 
-      <main className="dash">
-        {checkout === "success" && (
-          <p className="alert alert--ok">Thanks! Your subscription is being set up. This page updates in a moment.</p>
-        )}
-        {checkout === "canceled" && <p className="alert">Checkout was canceled. You're still on your current plan.</p>}
-        {error && <p className="alert alert--error">{error}</p>}
-
-        {!me && !error && <p className="muted">Loading…</p>}
-
-        {me && !workspace && <CreateWorkspace onCreated={load} />}
-
-        {workspace && (
-          <>
-            <div className="card">
-              <p className="muted small">Workspace</p>
-              <h1 className="card__title card__title--big">{workspace.name}</h1>
-              <div className="facts">
-                <div>
-                  <span className="muted small">Plan</span>
-                  <strong>{workspace.planDetails.name}</strong>
-                </div>
-                {workspace.plan !== "FREE" && (
-                  <div>
-                    <span className="muted small">Status</span>
-                    <strong>{status}</strong>
-                  </div>
-                )}
-                {workspace.subscriptionStatus === "TRIALING" && workspace.trialEndsAt && (
-                  <div>
-                    <span className="muted small">Trial ends</span>
-                    <strong>{formatDate(workspace.trialEndsAt)}</strong>
-                  </div>
-                )}
-                {workspace.plan !== "FREE" && workspace.currentPeriodEnd && (
-                  <div>
-                    <span className="muted small">{workspace.cancelAtPeriodEnd ? "Ends on" : "Renews on"}</span>
-                    <strong>{formatDate(workspace.currentPeriodEnd)}</strong>
-                  </div>
-                )}
-                <div>
-                  <span className="muted small">Your role</span>
-                  <strong>{workspace.role.charAt(0) + workspace.role.slice(1).toLowerCase()}</strong>
-                </div>
-              </div>
+      {workspace && (
+        <>
+          <div className="ws-hero rise">
+            <span className="ws-hero__mark" aria-hidden="true">{workspace.name[0]}</span>
+            <div className="facts">
+              <div><span className="muted small">Plan</span><strong>{workspace.planDetails.name}</strong></div>
+              {workspace.plan !== "FREE" && <div><span className="muted small">Status</span><strong>{status}</strong></div>}
+              {workspace.subscriptionStatus === "TRIALING" && workspace.trialEndsAt && (
+                <div><span className="muted small">Trial ends</span><strong>{formatDate(workspace.trialEndsAt)}</strong></div>
+              )}
+              {workspace.plan !== "FREE" && workspace.currentPeriodEnd && (
+                <div><span className="muted small">{workspace.cancelAtPeriodEnd ? "Ends on" : "Renews on"}</span><strong>{formatDate(workspace.currentPeriodEnd)}</strong></div>
+              )}
+              <div><span className="muted small">Your role</span><strong>{workspace.role.charAt(0) + workspace.role.slice(1).toLowerCase()}</strong></div>
             </div>
-            <PlanPicker workspace={workspace} />
-          </>
-        )}
-      </main>
-      <SiteFooter compact />
-    </div>
+          </div>
+
+          <section className="box rise" style={{ "--i": 1 }}>
+            <div className="box__head">
+              <div>
+                <h2 className="box__title">Team</h2>
+                <p className="box__sub">Sample teammates for now. Invites arrive with real data.</p>
+              </div>
+              <button type="button" className="btn-g btn-sm" onClick={() => toast.info("Invite sent (preview)", { body: "Invitations will be emailed once team invites ship." })}>Invite teammate</button>
+            </div>
+            <ul className="team">
+              {TEAM.map((m) => (
+                <li key={m.email}>
+                  <span className="dot-avatar" style={{ background: m.color }}>{m.initials}</span>
+                  <span className="team__who"><strong>{m.name}</strong><small>{m.email}</small></span>
+                  <span className="pill">{m.role}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <div className="rise" style={{ "--i": 2 }}><PlanPicker workspace={workspace} /></div>
+        </>
+      )}
+    </AppShell>
   );
 }

@@ -1,9 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import AppHeader from "../components/AppHeader.jsx";
-import SiteFooter from "../components/SiteFooter.jsx";
-import { api } from "../lib/api.js";
-import { navigate } from "../lib/router.jsx";
-import { useSession } from "../lib/useSession.js";
+import AppShell from "../../components/app/AppShell.jsx";
+import { toast } from "../../components/feedback/toast.js";
 import {
   ACTIVITY,
   AUTOMATIONS,
@@ -13,7 +10,6 @@ import {
   INDUSTRY_PACKS,
   STAGES,
 } from "./automations-data.js";
-import "./App.css";
 import "./Automations.css";
 
 const connection = (id) => CONNECTIONS.find((c) => c.id === id);
@@ -67,6 +63,11 @@ function AutomationDetail({ auto }) {
       if (i < STAGES.length) timer.current = setTimeout(() => step(i + 1), 650);
     };
     step(0);
+    const blockedNow = auto.checks.some((c) => !c.ok);
+    setTimeout(() => {
+      if (blockedNow) toast.error("Dry run held at preflight", { body: auto.checks.find((c) => !c.ok).text });
+      else toast.success("Dry run passed all six stages", { body: "Nothing was executed." });
+    }, blockedNow ? 3 * 650 + 50 : STAGES.length * 650 + 50);
   }
 
   const held = sim === "held";
@@ -175,7 +176,7 @@ function AutomationsView() {
   const online = DEVICES.filter((d) => d.status !== "offline").length;
 
   return (
-    <main className="auto">
+    <div className="auto">
       <section className="auto__hero">
         <div className="auto__hero-inner">
           <p className="eyebrow">Automations · preview with sample data</p>
@@ -200,7 +201,7 @@ function AutomationsView() {
           <section className="panel" aria-labelledby="list-title">
             <div className="panel__head">
               <h2 id="list-title" className="panel__title">Automations</h2>
-              <button type="button" className="ghost-btn" disabled title="Coming soon">+ New automation</button>
+              <button type="button" className="ghost-btn" onClick={() => toast.info("New automation", { body: "The builder arrives with real integrations. This is a preview." })}>+ New automation</button>
             </div>
             <ul className="autolist" role="listbox" aria-label="Automations">
               {AUTOMATIONS.map((a) => {
@@ -318,25 +319,14 @@ function AutomationsView() {
           </ul>
         </section>
       </div>
-    </main>
+    </div>
   );
 }
 
 export default function Automations() {
-  const session = useSession();
-  const [me, setMe] = useState(null);
-
-  useEffect(() => {
-    if (session === null) navigate("/login", { replace: true });
-    if (session) api("/me").then(setMe).catch(() => {});
-  }, [session]);
-
-  if (!session) return null;
   return (
-    <div className="shell shell--dusk">
-      <AppHeader session={session} name={me?.user?.name} />
+    <AppShell>
       <AutomationsView />
-      <SiteFooter compact />
-    </div>
+    </AppShell>
   );
 }

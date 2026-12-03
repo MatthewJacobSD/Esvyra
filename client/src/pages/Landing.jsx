@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import SiteFooter from "../components/SiteFooter.jsx";
+import LandingDemo from "./LandingDemo.jsx";
+import Marquee from "./Marquee.jsx";
+import "./pages.css";
 import SiteNav from "../components/SiteNav.jsx";
 import { Link } from "../lib/router.jsx";
 import "./Landing.css";
@@ -76,7 +79,7 @@ const prefersReducedMotion = () =>
   typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // Sets data-in on every [data-reveal] (and [data-reveal-group]) element once it scrolls into view.
-function useReveal(rootRef) {
+export function useReveal(rootRef) {
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
@@ -139,7 +142,7 @@ function useHeroMotion() {
 }
 
 // Counts from 0 to `to` once the element is visible.
-function CountUp({ to, decimals = 0, prefix = "", suffix = "" }) {
+export function CountUp({ to, decimals = 0, prefix = "", suffix = "" }) {
   const ref = useRef(null);
   const [value, setValue] = useState(prefersReducedMotion() ? to : 0);
 
@@ -475,7 +478,7 @@ export default function Landing() {
           </p>
           <div className="hero__cta">
             <Link to="/signup" className="hero-btn hero-btn--solid">Start free</Link>
-            <a href="#method" className="hero-btn">Explore the method</a>
+            <a href="#demo" className="hero-btn">Try the live demo</a>
           </div>
           <p className="hero__note">Free plan · No credit card · Cancel any time</p>
         </div>
@@ -499,13 +502,15 @@ export default function Landing() {
       <div ref={bridge} className={`bridge${bridgeVisible ? " is-visible" : ""}`}>
         <div className="bridge__glow" />
         <div className="bridge__line" />
-        <span className="bridge__label">Engage · Strategize · Visualize · Yield · Report · Automate</span>
       </div>
+
+      <Marquee />
 
 
       <Statement />
       <Method />
       <Showcase />
+      <LandingDemo />
       <Features />
       <div data-reveal>
         <Pricing />

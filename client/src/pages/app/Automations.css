@@ -1,5 +1,5 @@
 /* Automations: a dusk "console". Inter for all UI, Plex Mono for ids and times. */
-.shell--dusk {
+.auto {
   --ink: #110c27;
   --ink-2: #1a1338;
   --ink-3: #241a49;
@@ -14,16 +14,10 @@
   --bad: #ff8a8a;
   --grad: linear-gradient(100deg, #ffd39a, #f29ab6 55%, #b79cff);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  background: var(--ink);
+  display: grid;
+  gap: 1.25rem;
   color: var(--foam);
 }
-.shell--dusk .topbar { background: rgba(17, 12, 39, 0.92); border-bottom-color: var(--line); backdrop-filter: blur(12px); position: sticky; top: 0; z-index: 10; }
-.shell--dusk .brand, .shell--dusk .topbar__me { color: var(--foam); }
-.shell--dusk .brand__logo { background: var(--grad); color: var(--ink); }
-.shell--dusk .topnav__link { color: var(--muted); }
-.shell--dusk .topnav__link:hover { color: var(--foam); background: rgba(251, 246, 241, 0.06); }
-.shell--dusk .topnav__link.is-active { color: var(--gold); background: rgba(255, 211, 154, 0.1); }
-.shell--dusk .button--ghost { color: var(--foam); border-color: var(--line); }
 
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .auto .eyebrow { margin: 0; font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); }
@@ -32,12 +26,13 @@
 .auto__hero {
   position: relative;
   overflow: hidden;
-  padding: clamp(2.5rem, 6vw, 4.5rem) max(1.5rem, 4vw) 2.5rem;
+  padding: clamp(1.75rem, 4vw, 3rem) clamp(1.25rem, 3vw, 2.5rem) 2rem;
   background:
     radial-gradient(60% 120% at 85% 120%, rgba(242, 112, 138, 0.35), transparent 60%),
     radial-gradient(40% 80% at 70% 110%, rgba(255, 185, 138, 0.35), transparent 60%),
     linear-gradient(180deg, #0b1240, #1d1b5c 60%, #2a1d5c);
-  border-bottom: 1px solid var(--line);
+  border: 1px solid var(--line);
+  border-radius: 22px;
 }
 .auto__hero-inner { max-width: 1240px; margin: 0 auto; }
 .auto__title { margin: 0.75rem 0 0; font-size: clamp(2rem, 4vw, 3.1rem); font-weight: 650; letter-spacing: -0.03em; line-height: 1.05; }
@@ -50,7 +45,7 @@
 .stats small { font-size: 1rem; color: var(--muted); font-weight: 500; }
 
 /* Layout */
-.auto__body { max-width: 1240px; margin: 0 auto; padding: 2rem max(1.25rem, 3vw) 4rem; display: grid; gap: 1.25rem; }
+.auto__body { display: grid; gap: 1.25rem; }
 .auto__main { display: grid; grid-template-columns: minmax(260px, 0.8fr) minmax(0, 2fr); gap: 1.25rem; align-items: start; }
 .auto__split { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 1.25rem; }
 
@@ -273,7 +268,6 @@
 .packs .is-locked { border-style: dashed; border-color: rgba(255, 197, 107, 0.4); }
 .packs .is-locked span { color: var(--warn); }
 
-.shell--dusk .footer--compact { background: var(--ink); }
 
 @media (max-width: 1000px) {
   .auto__main, .auto__split { grid-template-columns: 1fr; }

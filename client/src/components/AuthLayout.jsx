@@ -1,4 +1,5 @@
 import { Link } from "../lib/router.jsx";
+import { LogoMark } from "./brand/Logo.jsx";
 import "./auth-layout.css";
 
 // Deterministic star field so the sky looks the same on every render.
@@ -166,7 +167,7 @@ export default function AuthLayout({ variant = "login", children }) {
         <DuneScene />
         <div className="auth-split__shade" aria-hidden="true" />
         <Link to="/" className="auth-split__brand">
-          <span className="auth-split__logo" aria-hidden="true">E</span>
+          <LogoMark size={32} />
           Esvyra
         </Link>
         <div className="auth-split__copy">
@@ -179,7 +180,7 @@ export default function AuthLayout({ variant = "login", children }) {
       <main className="auth-split__main">
         <div className="auth-split__top">
           <Link to="/" className="auth-split__brand auth-split__brand--mobile">
-            <span className="auth-split__logo" aria-hidden="true">E</span>
+            <LogoMark size={32} />
             Esvyra
           </Link>
           <Link to="/" className="auth-split__home">← Back to home</Link>

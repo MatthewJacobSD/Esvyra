@@ -66,7 +66,7 @@ export default function AuthPage({ mode }) {
 
   // Signed in (including straight after Google): go to the app.
   useEffect(() => {
-    if (session) navigate("/app", { replace: true });
+    if (session) navigate(sessionStorage.getItem("esvyra:intendedPlan") ? "/app/workspace" : "/app", { replace: true });
   }, [session]);
 
   // Reset messages when switching between login / signup / forgot.

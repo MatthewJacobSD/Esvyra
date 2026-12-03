@@ -1,0 +1,61 @@
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.logo { display: inline-flex; align-items: center; gap: 0.6rem; }
+.logo__word { font-family: var(--font-display); font-size: 1.35rem; font-weight: 400; letter-spacing: -0.02em; }
+.logo-mark { display: block; flex: none; }
+.logo-mark__sun { transform-box: fill-box; transform-origin: center; }
+
+/* Animated mark: lines draw in order, the sun rises onto the middle line. */
+.logo-mark--animated .logo-mark__stem,
+.logo-mark--animated .logo-mark__bar { stroke-dasharray: 24; stroke-dashoffset: 24; animation: mark-draw 2.4s cubic-bezier(0.65, 0, 0.35, 1) infinite; }
+.logo-mark--animated .logo-mark__bar--1 { animation-delay: 0.15s; }
+.logo-mark--animated .logo-mark__bar--2 { animation-delay: 0.3s; }
+.logo-mark--animated .logo-mark__bar--3 { animation-delay: 0.45s; }
+.logo-mark--animated .logo-mark__sun { animation: mark-sun 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+@keyframes mark-draw {
+  0% { stroke-dashoffset: 24; }
+  35%, 75% { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: -24; }
+}
+@keyframes mark-sun {
+  0%, 20% { transform: translateY(14px) scale(0.4); opacity: 0; }
+  45% { transform: translateY(0) scale(1.15); opacity: 1; }
+  60%, 80% { transform: scale(1); opacity: 1; }
+  100% { transform: translateY(-6px) scale(0.6); opacity: 0; }
+}
+
+.loader { display: grid; justify-items: center; gap: 0.9rem; }
+.loader__sticker { position: relative; display: grid; place-items: center; width: var(--s); height: var(--s); animation: sticker-bob 2.4s ease-in-out infinite; }
+.loader__sticker .logo-mark { filter: drop-shadow(0 10px 22px rgba(242, 112, 138, 0.35)); }
+.loader__halo {
+  position: absolute;
+  inset: -22%;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent, rgba(255, 211, 154, 0.55), rgba(242, 154, 182, 0.55), transparent 70%);
+  -webkit-mask: radial-gradient(circle, transparent 58%, #000 60%, #000 64%, transparent 66%);
+  mask: radial-gradient(circle, transparent 58%, #000 60%, #000 64%, transparent 66%);
+  animation: halo-spin 1.6s linear infinite;
+}
+.loader__caption { margin: 0; height: 1.2em; overflow: hidden; font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.18em; text-transform: uppercase; color: #ffd39a; }
+.loader__caption span { display: block; animation: caption-in 0.9s cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes halo-spin { to { transform: rotate(1turn); } }
+@keyframes sticker-bob { 50% { transform: translateY(-4px) rotate(-2deg); } }
+@keyframes caption-in { from { transform: translateY(100%); opacity: 0; } 30% { opacity: 1; } to { transform: none; } }
+
+.page-loader { min-height: 60vh; display: grid; place-items: center; }
+.page-loader--full { position: fixed; inset: 0; z-index: 100; background: #110c27; min-height: 0; animation: fade-out 0.4s ease 0s both reverse; }
+
+.skeleton {
+  display: block;
+  background: linear-gradient(90deg, rgba(251, 246, 241, 0.06) 25%, rgba(251, 246, 241, 0.14) 37%, rgba(251, 246, 241, 0.06) 63%);
+  background-size: 400% 100%;
+  animation: shimmer 1.4s ease infinite;
+}
+@keyframes shimmer { from { background-position: 100% 50%; } to { background-position: 0 50%; } }
+@keyframes fade-out { from { opacity: 1; } to { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .logo-mark--animated .logo-mark__stem, .logo-mark--animated .logo-mark__bar { animation: none; stroke-dashoffset: 0; }
+  .logo-mark--animated .logo-mark__sun, .loader__sticker, .skeleton { animation: none; }
+  .loader__halo { animation-duration: 4s; }
+}
