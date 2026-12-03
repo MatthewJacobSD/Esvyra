@@ -296,7 +296,7 @@
   transition: opacity 0.8s var(--ease), transform 0.9s var(--ease);
   transition-delay: calc(var(--d, 0) * 1ms);
 }
-[data-reveal].is-in { opacity: 1; transform: none; }
+[data-reveal][data-in] { opacity: 1; transform: none; }
 
 /* ------------------------------------------------------------------ */
 /* Statement: words light up one by one                                */
@@ -318,8 +318,8 @@
   transition: color 0.6s var(--ease);
   transition-delay: calc(var(--i) * 45ms);
 }
-.statement.is-in .statement__word { color: var(--foam); }
-.statement.is-in .statement__word--accent { color: var(--sea-bright); font-style: italic; }
+.statement[data-in] .statement__word { color: var(--foam); }
+.statement[data-in] .statement__word--accent { color: var(--sea-bright); font-style: italic; }
 .statement__facts {
   display: flex;
   flex-wrap: wrap;
@@ -367,7 +367,10 @@
   overflow: hidden;
   transition: background 0.3s ease, color 0.3s ease;
 }
+.method__tab { cursor: pointer; }
 .method__tab:hover { color: var(--foam); background: rgba(var(--foam-rgb), 0.04); }
+.method__tab:hover .method__tab-letter { color: rgba(var(--foam-rgb), 0.7); }
+.method.is-picked .method__tab.is-active { box-shadow: inset 3px 0 0 var(--sea-bright); }
 .method__tab.is-active { color: var(--foam); background: rgba(var(--foam-rgb), 0.07); }
 .method__tab:focus-visible { outline: 2px solid var(--sea); outline-offset: 2px; }
 .method__tab-letter {
@@ -504,7 +507,7 @@
   transition: transform 1.4s var(--ease);
   transition-delay: calc(var(--d, 0) * 1ms);
 }
-.is-in .bar__fill { transform: scaleX(1); }
+[data-in] .bar__fill { transform: scaleX(1); }
 .kpis { display: grid; gap: 0.75rem; }
 .kpi { padding: 1rem 1.1rem; border-radius: 14px; background: rgba(var(--foam-rgb), 0.04); }
 .kpi strong { display: block; font-size: 1.9rem; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
