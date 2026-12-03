@@ -2,7 +2,7 @@
 
 Date: 2026-12-03  
 Branch: main  
-Latest commit: 609d025 (Redesign compliance, licence, README; add terms/privacy pages; add workspace background image)
+Latest commit: 302b7a0 (Add transitions to cards, tags, and inputs)
 
 ## 1. Build and tests
 
