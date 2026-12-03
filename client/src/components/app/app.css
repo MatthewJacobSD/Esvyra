@@ -127,7 +127,7 @@
 @keyframes rise { from { opacity: 0; } }
 
 /* Shared pieces */
-.box { padding: 1.1rem 1.2rem; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--ink-2); min-width: 0; }
+.box { padding: 1.1rem 1.2rem; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--ink-2); min-width: 0; transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease; }
 .box--flush { padding: 0; }
 .box--flush .table th:first-child, .box--flush .table td:first-child { padding-left: 1.2rem; }
 .box--flush .table th:last-child, .box--flush .table td:last-child { padding-right: 1.2rem; }
@@ -189,7 +189,7 @@
 .stat-strip strong { display: block; margin-top: 0.15rem; font-size: 1.35rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .stat-strip .label { margin: 0; }
 
-.tone { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.1rem 0.45rem; border-radius: var(--r-sm); border: 1px solid currentColor; font-size: 0.7rem; font-weight: 600; white-space: nowrap; }
+.tone { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.1rem 0.45rem; border-radius: var(--r-sm); border: 1px solid currentColor; font-size: 0.7rem; font-weight: 600; white-space: nowrap; transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease; }
 .tone::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
 .tone--live { color: var(--ok); border-color: rgba(134, 211, 165, 0.35); background: rgba(134, 211, 165, 0.08); }
 .tone--live::before { animation: livePulse 1.6s ease-in-out infinite; }
@@ -238,7 +238,7 @@
 .person__text em { font-style: normal; font-weight: 400; color: var(--faint); }
 .person__text small { color: var(--faint); font-size: 0.76rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-.input { min-height: 34px; padding: 0 0.7rem; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--ink); color: var(--foam); font: inherit; font-size: 0.88rem; width: 100%; }
+.input { min-height: 34px; padding: 0 0.7rem; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--ink); color: var(--foam); font: inherit; font-size: 0.88rem; width: 100%; transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease; }
 .input--sm { min-height: 30px; width: auto; font-size: 0.82rem; }
 .input:focus-visible { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(242, 201, 143, 0.15); }
 .input::placeholder { color: var(--faint); }
