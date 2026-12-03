@@ -5,6 +5,7 @@ Monorepo with a React + Vite frontend and a Node.js (Express) backend using Pris
 ```
 esvyra/
 ├── client/          React + Vite app (plain CSS)
+├── shared/          Code used by both, e.g. plans.js (Free / Pro / Business)
 └── server/          Express API + Prisma
     ├── prisma/      schema.prisma and migrations
     └── src/         app code (db.js holds the Prisma client)

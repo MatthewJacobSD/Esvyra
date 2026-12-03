@@ -1,4 +1,5 @@
 import "./Landing.css";
+import Pricing from "./Pricing.jsx";
 
 const METHOD = [
   { letter: "E", word: "Engage", text: "Bring every client, brief and contact into one shared workspace." },
@@ -68,7 +69,7 @@ export default function Landing() {
           <nav className="nav__links">
             <a href="#method">Method</a>
             <a href="#features">Features</a>
-            <a href="#start">Pricing</a>
+            <a href="#pricing">Pricing</a>
           </nav>
           <div className="nav__actions">
             <a href="#start" className="btn btn--ghost">Log in</a>
@@ -89,7 +90,7 @@ export default function Landing() {
               clients and prove results, without juggling spreadsheets and chat threads.
             </p>
             <div className="hero__cta">
-              <a href="#start" className="btn btn--primary btn--lg">Start free</a>
+              <a href="#pricing" className="btn btn--primary btn--lg">Start free</a>
               <a href="#method" className="btn btn--outline btn--lg">See how it works</a>
             </div>
           </div>
@@ -143,10 +144,12 @@ export default function Landing() {
         </div>
       </section>
 
+      <Pricing />
+
       <section id="start" className="cta">
         <div className="container cta__inner">
           <h2 className="cta__title">Bring your clients and campaigns together.</h2>
-          <p className="cta__lead">Set up your workspace in minutes. No credit card needed.</p>
+          <p className="cta__lead">Set up your workspace in minutes. The Free plan needs no credit card.</p>
           <a href="#" className="btn btn--light btn--lg">Create your workspace</a>
         </div>
       </section>

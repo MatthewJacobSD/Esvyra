@@ -1,5 +1,6 @@
 import cors from "cors";
 import express from "express";
+import { PLANS, YEARLY_DISCOUNT } from "@esvyra/shared/plans";
 import { prisma } from "./db.js";
 
 export function createApp() {
@@ -22,6 +23,10 @@ export function createApp() {
       console.error("[health/db] database check failed:", err.message);
       res.status(503).json({ status: "error", database: "unreachable" });
     }
+  });
+
+  app.get("/api/plans", (_req, res) => {
+    res.json({ yearlyDiscount: YEARLY_DISCOUNT, plans: PLANS });
   });
 
   app.use("/api", (_req, res) => {
