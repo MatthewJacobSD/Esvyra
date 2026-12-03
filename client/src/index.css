@@ -9,8 +9,10 @@
   --color-error: #dc2626;
   --radius: 12px;
   /* Typography: three roles.
-     Display (attention) · Reading (body) · Quick information (labels, numbers). */
-  --font-display: "Space Grotesk", system-ui, sans-serif;
+     Brand display (Fraunces): wordmark and landing-page brand statements only.
+     Product interface (Inter): everything people read and use, app headings included.
+     Technical metadata (IBM Plex Mono): small labels, timestamps, ids, the hero rail. */
+  --font-display: "Fraunces", Georgia, serif;
   --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
@@ -35,16 +37,25 @@ body {
   min-height: 100vh;
 }
 
-/* Display font for headings everywhere. */
+/* Headings in the product use Inter; brand statements opt in to Fraunces. */
 h1, h2, h3 {
-  font-family: var(--font-display);
+  font-family: var(--font-sans);
   font-weight: 600;
   letter-spacing: -0.02em;
 }
+.brand-display {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
 
-/* Quick information: small monospace labels, metadata and numbers. */
-.mono, .eyebrow, .pill, .plan__badge, .billing__save, .plan__billed, .plan__unit,
-.stat__label, .preview__row--head, .preview__kpis span, .footer__bottom, .small {
+/* Technical metadata only. Monospace everywhere would feel like a console. */
+.mono, .eyebrow {
   font-family: var(--font-mono);
   font-weight: 500;
+}
+
+/* Numbers that line up: prices, metrics, counts. */
+.tabular, .plan__amount, .plan-tile__price, .stat__value, .preview__kpis strong {
+  font-variant-numeric: tabular-nums;
 }
