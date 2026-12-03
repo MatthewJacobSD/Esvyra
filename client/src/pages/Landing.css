@@ -370,7 +370,6 @@
 .method__tab { cursor: pointer; }
 .method__tab:hover { color: var(--foam); background: rgba(var(--foam-rgb), 0.04); }
 .method__tab:hover .method__tab-letter { color: rgba(var(--foam-rgb), 0.7); }
-.method.is-picked .method__tab.is-active { box-shadow: inset 3px 0 0 var(--sea-bright); }
 .method__tab.is-active { color: var(--foam); background: rgba(var(--foam-rgb), 0.07); }
 .method__tab:focus-visible { outline: 2px solid var(--sea); outline-offset: 2px; }
 .method__tab-letter {

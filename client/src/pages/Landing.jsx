@@ -73,7 +73,7 @@ const CAMPAIGNS = [
   { name: "Creator series", client: "Harbor & Co.", pct: 67 },
 ];
 
-const STEP_MS = 5000;
+const STEP_MS = 3800;
 
 const prefersReducedMotion = () =>
   typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -219,9 +219,6 @@ function Statement() {
 
 function Method() {
   const [active, setActive] = useState(0);
-  const [paused, setPaused] = useState(false);
-  // Once someone picks a step, it stays put: no more auto-advance.
-  const [picked, setPicked] = useState(false);
   const [inView, setInView] = useState(false);
   const ref = useRef(null);
   const reduce = prefersReducedMotion();
@@ -235,15 +232,13 @@ function Method() {
   }, []);
 
   useEffect(() => {
-    if (picked || paused || !inView || reduce) return;
+    if (!inView || reduce) return;
     const t = setTimeout(() => setActive((a) => (a + 1) % METHOD.length), STEP_MS);
     return () => clearTimeout(t);
-  }, [active, picked, paused, inView, reduce]);
+  }, [active, inView, reduce]);
 
-  const pick = (i) => {
-    setPicked(true);
-    setActive(i);
-  };
+  // Picking a step jumps there; auto-play carries on from it.
+  const pick = (i) => setActive(i);
 
   // Arrow keys move between steps, as in any tablist.
   const onTabKey = (e) => {
@@ -272,12 +267,8 @@ function Method() {
 
         <div
           ref={ref}
-          className={`method${paused ? " is-paused" : ""}${picked ? " is-picked" : ""}`}
+          className={`method${inView ? "" : " is-paused"}`}
           style={{ "--step-ms": `${STEP_MS}ms` }}
-          onMouseEnter={() => setPaused(true)}
-          onMouseLeave={() => setPaused(false)}
-          onFocus={() => setPaused(true)}
-          onBlur={() => setPaused(false)}
           data-reveal
         >
           <ol className="method__list" role="tablist" aria-label="ESVYRA method steps">
@@ -296,7 +287,7 @@ function Method() {
                 >
                   <span className="method__tab-letter">{m.letter}</span>
                   <span>{m.word}</span>
-                  {!reduce && !picked && <span className="method__progress" aria-hidden="true" />}
+                  {!reduce && <span key={`${active}-${inView}`} className="method__progress" aria-hidden="true" />}
                 </button>
               </li>
             ))}
