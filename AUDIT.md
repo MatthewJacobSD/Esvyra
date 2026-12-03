@@ -1,0 +1,101 @@
+# Esvyra Project Audit
+
+Date: 2026-12-03  
+Branch: main  
+Latest commit: be42ea3 (Add chat system (rooms, messages, realtime))
+
+## 1. Build and tests
+
+- Client build (`npm run build --workspace=client`): ✅ passes
+- Shared tests (`node --test`): ✅ 8 passed
+- Server tests (`node --test`): ✅ 1 passed
+- Root `npm test`: ✅ 8 shared + 1 server passed
+- `npm audit`: ✅ 0 vulnerabilities
+
+## 2. Architecture
+
+- Monorepo workspaces: `client`, `server`, `shared`
+- Frontend: React + Vite (plain CSS)
+- Backend: Express + Prisma (PostgreSQL/Supabase)
+- Shared package exports: `plans`, `roles`, `scheduler`
+- Vercel builds client only; API proxied to Render backend
+
+## 3. Feature inventory
+
+Core:
+- Authentication (Supabase Auth: email/password + Google)
+- Workspaces, memberships, invites, roles (CEO, Co-CEO, Manager, Mentor, Member)
+- Billing (Stripe Checkout + portal + webhook)
+- Google Drive uploads with review workflow
+- Audit log
+- Profile photos/covers (Supabase Storage)
+
+Added from Aries parity work:
+- Post scheduler (Drive + Sheet queue, ramp cadence, Metricool/Meta publishers, worker)
+- Campaigns
+- Tasks
+- Creators
+- Payouts
+- Organisations (hierarchy + members)
+- Devices (registration, heartbeat, status)
+- Realtime chat (rooms, messages, WebSocket broadcast)
+- Legal pages (privacy, terms, cookies, data deletion)
+- Security headers + CSRF origin checks
+- Onboarding flow
+- Playwright smoke testing infrastructure
+
+## 4. Data model
+
+Prisma models:
+Workspace, User, Membership, Invite, Submission, DriveConnection, AuditEvent, SocialBrand, SocialPost, Campaign, Task, Creator, Payout, Organisation, OrganisationMember, Device, ChatRoom, ChatRoomMember, ChatMessage
+
+Migrations applied through `20261203260000_chat`.
+
+## 5. Security review
+
+- Supabase JWT verified on every API request
+- Role-based permissions via `can()` and `requireMember()`
+- Security headers: X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy, CSP (Vercel)
+- CSRF origin checks on POST/PUT/PATCH/DELETE under `/api`
+- Signed, expiring media links for scheduler posts
+- RLS enabled on all custom tables
+- No secrets in client bundle (only public Supabase keys)
+
+## 6. Realtime
+
+- WebSocket server on `/ws` with Supabase token authentication
+- Room join/leave support
+- Chat messages persisted and broadcast to room members
+- Client `connectRealtime` hook used by Submissions and Chat
+
+## 7. Known limitations and follow-ups
+
+- Chat UI is functional but minimal (no typing indicators, read receipts, or file attachments)
+- Realtime presence/typing not implemented
+- Device management is basic (no mobile agent integration)
+- Organisations are standalone (not yet wired into workspace tenancy)
+- No comprehensive E2E/a11y suite beyond smoke test
+- Some pages use demo/sample data (Dashboard, Clients, Revenue, Automations)
+- Onboarding progress stored in localStorage only
+- Vercel deploy must be triggered for latest commits
+- Render requires manual deploy for backend changes
+
+## 8. Route inventory
+
+Client routes:
+/, /about, /login, /signup, /forgot-password, /reset-password, /privacy, /terms, /cookies, /data-deletion,
+/app, /app/clients, /app/campaigns, /app/tasks, /app/creators, /app/payouts, /app/organisations, /app/devices,
+/app/chat, /app/onboarding, /app/automations, /app/scheduler, /app/revenue, /app/integrations, /app/submissions,
+/app/team, /app/workspace, /app/profile
+
+Server API routes:
+/api/health, /api/health/db, /api/plans, /api/me,
+/api/workspaces/:id/billing, /api/workspaces/:id/drive, /api/workspaces/:id/submissions,
+/api/workspaces/:id/campaigns, /api/workspaces/:id/tasks, /api/workspaces/:id/creators,
+/api/workspaces/:id/payouts, /api/workspaces/:id/organisations, /api/workspaces/:id/devices,
+/api/workspaces/:id/chat, /api/workspaces/:id/scheduler, /api/scheduler/media,
+/api/workspaces/:id, /api/drive, /api/files, /api/organisations, /ws
+
+## 9. Conclusion
+
+The project builds and tests pass. Core SaaS functionality is intact, and the Aries-derived feature set has been ported into Esvyra with schema, API, and UI. Remaining work is polish, deeper test coverage, and production deployment.
