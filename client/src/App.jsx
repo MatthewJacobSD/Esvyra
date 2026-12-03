@@ -18,6 +18,7 @@ const Workspace = lazy(() => import("./pages/app/Workspace.jsx"));
 const Profile = lazy(() => import("./pages/app/Profile.jsx"));
 const Team = lazy(() => import("./pages/app/Team.jsx"));
 const Submissions = lazy(() => import("./pages/app/Submissions.jsx"));
+const Campaigns = lazy(() => import("./pages/app/Campaigns.jsx"));
 
 const ROUTES = {
   "/": Landing,
@@ -34,6 +35,7 @@ const ROUTES = {
   "/app/revenue": Revenue,
   "/app/team": Team,
   "/app/submissions": Submissions,
+  "/app/campaigns": Campaigns,
   "/app/workspace": Workspace,
   "/app/profile": Profile,
 };

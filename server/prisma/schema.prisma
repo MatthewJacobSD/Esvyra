@@ -26,6 +26,13 @@ enum SocialPostStatus {
   SKIPPED
 }
 
+enum CampaignStatus {
+  DRAFT
+  ACTIVE
+  COMPLETED
+  ARCHIVED
+}
+
 // Must match the ids in shared/plans.js. ENTERPRISE is set by hand after a sales deal.
 enum Plan {
   FREE
@@ -86,6 +93,7 @@ model Workspace {
   members      Membership[]
   invites      Invite[]
   submissions  Submission[]
+  campaigns    Campaign[]
   auditEvents  AuditEvent[]
   drive        DriveConnection?
   socialBrands SocialBrand[]
@@ -105,6 +113,7 @@ model User {
   invitesSent      Invite[]          @relation("InvitedBy")
   submissions      Submission[]      @relation("SubmittedBy")
   reviews          Submission[]      @relation("ReviewedBy")
+  campaignsCreated Campaign[]        @relation("CampaignCreatedBy")
   auditEvents      AuditEvent[]      @relation("AuditActor")
   driveConnections DriveConnection[]
 
@@ -163,12 +172,14 @@ model Submission {
   reviewedById  String?          @db.Uuid
   reviewedAt    DateTime?
   reviewNote    String?
+  campaignId    String?          @db.Uuid
   createdAt     DateTime         @default(now())
   updatedAt     DateTime         @updatedAt
 
   workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   submittedBy User?     @relation("SubmittedBy", fields: [submittedById], references: [id], onDelete: SetNull)
   reviewedBy  User?     @relation("ReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
+  campaign    Campaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
 
   @@index([workspaceId, status, createdAt])
   @@index([submittedById])
@@ -265,4 +276,26 @@ model SocialPost {
   @@unique([brandId, driveFileId])
   @@index([status, scheduledFor])
   @@map("social_posts")
+}
+
+model Campaign {
+  id          String         @id @default(uuid()) @db.Uuid
+  workspaceId String         @db.Uuid
+  name        String
+  brief       String         @default("")
+  clientName  String         @default("")
+  budget      Float          @default(0)
+  startDate   DateTime?
+  endDate     DateTime?
+  status      CampaignStatus @default(DRAFT)
+  createdById String?        @db.Uuid
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  workspace   Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdBy   User?         @relation("CampaignCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  submissions Submission[]
+
+  @@index([workspaceId, status])
+  @@map("campaigns")
 }

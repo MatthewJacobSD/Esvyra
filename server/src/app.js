@@ -12,6 +12,7 @@ import { files, submissions } from "./routes/submissions.js";
 import { stripeWebhook } from "./routes/stripeWebhook.js";
 import { team } from "./routes/team.js";
 import { scheduler, schedulerMedia } from "./routes/scheduler.js";
+import { campaigns } from "./routes/campaigns.js";
 
 // The built React app. Present after `npm run build`; absent in local dev,
 // where Vite serves the client on its own port.
@@ -53,6 +54,7 @@ export function createApp() {
   app.use("/api/workspaces/:workspaceId/billing", billing);
   app.use("/api/workspaces/:workspaceId/drive", workspaceDrive);
   app.use("/api/workspaces/:workspaceId/submissions", submissions);
+  app.use("/api/workspaces/:workspaceId/campaigns", campaigns);
   app.use("/api/workspaces/:workspaceId/scheduler", scheduler);
   app.use("/api/workspaces/:workspaceId", team);
   app.use("/api/scheduler/media", schedulerMedia);
