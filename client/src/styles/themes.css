@@ -74,3 +74,10 @@
 @media (max-width: 860px) {
   [data-theme="light"] .app .side { background: #fffdfa; }
 }
+
+/* Light scrollbars on pages that actually turn light (app and auth); the landing stays dusk. */
+:root[data-theme="light"]:has(.app, .auth-split) { scrollbar-color: #c9b6dc #f4efe9; }
+:root[data-theme="light"]:has(.app, .auth-split) ::-webkit-scrollbar-track,
+:root[data-theme="light"]:has(.app, .auth-split) ::-webkit-scrollbar-corner { background: #f4efe9; }
+:root[data-theme="light"]:has(.app, .auth-split) ::-webkit-scrollbar-thumb { border-color: #f4efe9; }
+[data-theme="light"] .app :is(.pipeline, .side__nav, .table-wrap)::-webkit-scrollbar-thumb { background: rgba(29, 21, 54, 0.18); }
