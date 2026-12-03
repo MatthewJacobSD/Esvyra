@@ -8,7 +8,11 @@
   --color-ok: #16a34a;
   --color-error: #dc2626;
   --radius: 12px;
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Typography: three roles.
+     Display (attention) · Reading (body) · Quick information (labels, numbers). */
+  --font-display: "Space Grotesk", system-ui, sans-serif;
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   color-scheme: light;
   font-family: var(--font-sans);
@@ -29,4 +33,18 @@ html {
 body {
   margin: 0;
   min-height: 100vh;
+}
+
+/* Display font for headings everywhere. */
+h1, h2, h3 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+/* Quick information: small monospace labels, metadata and numbers. */
+.mono, .eyebrow, .pill, .plan__badge, .billing__save, .plan__billed, .plan__unit,
+.stat__label, .preview__row--head, .preview__kpis span, .footer__bottom, .small {
+  font-family: var(--font-mono);
+  font-weight: 500;
 }
