@@ -34,6 +34,23 @@ export function createApp() {
     res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
     next();
   });
+
+  // CSRF: state-changing requests must come from an allowed origin.
+  const allowedOrigins = (process.env.CLIENT_ORIGIN ?? "http://localhost:5173").split(",").map((o) => o.trim()).filter(Boolean);
+  if (process.env.NODE_ENV !== "production") {
+    allowedOrigins.push("http://localhost:5173", "http://127.0.0.1:5173");
+  }
+  app.use((req, res, next) => {
+    if (!["POST", "PUT", "PATCH", "DELETE"].includes(req.method)) return next();
+    if (!req.path.startsWith("/api")) return next();
+    // Webhooks and server-to-server calls have no Origin; allow if no Origin and no Referer.
+    const origin = req.get("origin");
+    const referer = req.get("referer");
+    if (!origin && !referer) return next();
+    const requestOrigin = origin || (referer ? new URL(referer).origin : null);
+    if (requestOrigin && allowedOrigins.includes(requestOrigin)) return next();
+    return res.status(403).json({ error: "Cross-site request blocked" });
+  });
   // CLIENT_ORIGIN may list several origins separated by commas (for example both Vercel domains).
   const origins = (process.env.CLIENT_ORIGIN ?? "http://localhost:5173").split(",").map((o) => o.trim()).filter(Boolean);
   app.use(cors({ origin: origins }));
