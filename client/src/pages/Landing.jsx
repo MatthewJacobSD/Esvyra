@@ -7,9 +7,9 @@ import Pricing from "./Pricing.jsx";
 
 // Unsplash photo, hotlinked as Unsplash's guidelines require, with credit shown on the hero.
 const HERO_PHOTO = {
-  src: "https://images.unsplash.com/photo-1779223645971-64c5bfe95a3b?auto=format&fit=crop&w=2400&q=75",
-  author: "Bernd Dittrich",
-  authorUrl: "https://unsplash.com/@hdbernd",
+  src: "https://images.unsplash.com/photo-1470329508532-be27fda94658?auto=format&fit=crop&w=2400&q=75",
+  author: "Quino Al",
+  authorUrl: "https://unsplash.com/@quinoal",
 };
 
 const METHOD = [
@@ -115,11 +115,11 @@ export default function Landing() {
           ref={heroImg}
           className="hero__img"
           src={HERO_PHOTO.src}
-          alt="Dark ocean waves with white foam, seen from above"
+          alt="Rocks on a beach under a violet and gold sunset sky"
           fetchPriority="high"
         />
         <div className="hero__copy">
-          <p className="hero__eyebrow">Client campaign operations · in one current</p>
+          <p className="hero__eyebrow">Client campaign operations · brought together</p>
           <h1 id="hero-title" className="hero__title">
             Esvyra
             <em>Every campaign, moving as one.</em>
@@ -129,8 +129,8 @@ export default function Landing() {
             you can see where every piece of work stands, what changed, and what to do next.
           </p>
           <div className="hero__cta">
-            <Link to="/signup" className="cta cta--solid">Start free</Link>
-            <a href="#method" className="cta">Explore the method</a>
+            <Link to="/signup" className="hero-btn hero-btn--solid">Start free</Link>
+            <a href="#method" className="hero-btn">Explore the method</a>
           </div>
           <p className="hero__note">Free plan · No credit card · Cancel any time</p>
         </div>
