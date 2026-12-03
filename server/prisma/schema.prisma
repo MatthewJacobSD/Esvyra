@@ -95,6 +95,7 @@ model Workspace {
   submissions  Submission[]
   campaigns    Campaign[]
   tasks        Task[]
+  creators     Creator[]
   auditEvents  AuditEvent[]
   drive        DriveConnection?
   socialBrands SocialBrand[]
@@ -326,4 +327,22 @@ model Task {
 
   @@index([workspaceId, status])
   @@map("tasks")
+}
+
+model Creator {
+  id           String   @id @default(uuid()) @db.Uuid
+  workspaceId  String   @db.Uuid
+  name         String
+  platform     String
+  handle       String
+  email        String   @default("")
+  revenueShare Float    @default(0.7)
+  status       String   @default("active")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId])
+  @@map("creators")
 }

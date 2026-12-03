@@ -18,6 +18,7 @@ const NAV = [
   { to: "/app/clients", label: "Clients", icon: "clients" },
   { to: "/app/campaigns", label: "Campaigns", icon: "clients" },
   { to: "/app/tasks", label: "Tasks", icon: "clients" },
+  { to: "/app/creators", label: "Creators", icon: "clients" },
   { to: "/app/automations", label: "Automations", icon: "automations" },
   { to: "/app/revenue", label: "Revenue", icon: "revenue" },
   { to: "/app/integrations", label: "Integrations", icon: "integrations" },
