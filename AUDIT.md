@@ -2,7 +2,7 @@
 
 Date: 2026-12-03  
 Branch: main  
-Latest commit: 45ce209 (Add 5-colour tag system (live/inactive/danger/warning/info))
+Latest commit: 609d025 (Redesign compliance, licence, README; add terms/privacy pages; add workspace background image)
 
 ## 1. Build and tests
 
