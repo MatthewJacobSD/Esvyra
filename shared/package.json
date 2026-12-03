@@ -4,6 +4,10 @@
   "type": "module",
   "exports": {
     "./plans": "./plans.js",
-    "./roles": "./roles.js"
+    "./roles": "./roles.js",
+    "./scheduler": "./scheduler.js"
+  },
+  "scripts": {
+    "test": "node --test"
   }
 }
