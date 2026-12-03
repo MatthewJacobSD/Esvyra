@@ -14,7 +14,16 @@ export default function SiteNav() {
   const { pathname } = useLocation();
   const session = useSession();
   const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const onLanding = pathname === "/";
+
+  // Over the landing photo the bar starts transparent and firms up on scroll.
+  useEffect(() => {
+    const update = () => setScrolled(window.scrollY > 24);
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, []);
   const close = () => setOpen(false);
 
   // Close the mobile menu after navigating or pressing Escape.
@@ -38,7 +47,9 @@ export default function SiteNav() {
   );
 
   return (
-    <header className={`nav${open ? " is-open" : ""}`}>
+    <header
+      className={`nav${open ? " is-open" : ""}${onLanding ? " nav--overlay" : ""}${scrolled ? " is-scrolled" : ""}`}
+    >
       <div className="container">
         <div className="nav__inner">
           <Link to="/" className="nav__brand" onClick={close}>

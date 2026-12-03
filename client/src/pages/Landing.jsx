@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import "./Landing.css";
 import { Link } from "../lib/router.jsx";
 import SiteFooter from "../components/SiteFooter.jsx";
@@ -68,25 +69,75 @@ function HeroPreview() {
   );
 }
 
+// Gentle parallax on the hero photo, and the glowing bridge line once it scrolls into view.
+function useHeroMotion() {
+  const heroImg = useRef(null);
+  const bridge = useRef(null);
+  const [bridgeVisible, setBridgeVisible] = useState(false);
+
+  useEffect(() => {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let frame = 0;
+    const onScroll = () => {
+      if (reduce || !heroImg.current) return;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const shift = Math.min(window.scrollY, window.innerHeight) * 0.18;
+        heroImg.current.style.setProperty("--parallax", `${shift.toFixed(1)}px`);
+      });
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+
+    const observer = new IntersectionObserver(
+      ([entry]) => entry.isIntersecting && setBridgeVisible(true),
+      { threshold: 0.4 },
+    );
+    if (bridge.current) observer.observe(bridge.current);
+
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
+  }, []);
+
+  return { heroImg, bridge, bridgeVisible };
+}
+
 export default function Landing() {
+  const { heroImg, bridge, bridgeVisible } = useHeroMotion();
   return (
     <div className="landing">
       <SiteNav />
 
-      <section className="hero">
-        <div className="hero__bg" aria-hidden="true" />
-        <div className="container hero__inner">
-          <p className="hero__eyebrow">Engage · Strategize · Visualize · Yield · Report · Automate</p>
-          <h1 className="hero__title">Esvyra</h1>
-          <p className="hero__subtitle">Run every client campaign from one place.</p>
+      <section className="hero" aria-labelledby="hero-title">
+        <img
+          ref={heroImg}
+          className="hero__img"
+          src={HERO_PHOTO.src}
+          alt="Dark ocean waves with white foam, seen from above"
+          fetchPriority="high"
+        />
+        <div className="hero__copy">
+          <p className="hero__eyebrow">Client campaign operations · in one current</p>
+          <h1 id="hero-title" className="hero__title">
+            Esvyra
+            <em>Every campaign, moving as one.</em>
+          </h1>
           <p className="hero__lead">
-            One calm workspace for agencies and growing teams to plan campaigns, manage clients and
-            prove results, without juggling spreadsheets and chat threads.
+            Esvyra brings your clients, campaigns, team and results into one calm workspace, so
+            you can see where every piece of work stands, what changed, and what to do next.
           </p>
           <div className="hero__cta">
-            <Link to="/signup" className="btn btn--primary btn--lg">Start free</Link>
-            <a href="#method" className="btn btn--outline btn--lg">See how it works</a>
+            <Link to="/signup" className="cta cta--solid">Start free</Link>
+            <a href="#method" className="cta">Explore the method</a>
           </div>
+          <p className="hero__note">Free plan · No credit card · Cancel any time</p>
+        </div>
+        <div className="hero__rail" aria-hidden="true">
+          <span>Plan</span>
+          <span>Run</span>
+          <span>Prove</span>
         </div>
         <p className="hero__credit">
           Photo by{" "}
@@ -99,6 +150,12 @@ export default function Landing() {
           </a>
         </p>
       </section>
+
+      <div ref={bridge} className={`bridge${bridgeVisible ? " is-visible" : ""}`}>
+        <div className="bridge__glow" />
+        <div className="bridge__line" />
+        <span className="bridge__label">Engage · Strategize · Visualize · Yield · Report · Automate</span>
+      </div>
 
       <section className="peek">
         <div className="container">
