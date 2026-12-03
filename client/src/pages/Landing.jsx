@@ -350,13 +350,15 @@ function Closing() {
 export default function Landing() {
   const root = useRef(null);
   useReveal(root);
+  // If Unsplash can't be reached, drop the photo (and its credit) rather than show alt text.
+  const [photoOk, setPhotoOk] = useState(true);
 
   return (
     <div className="landing" ref={root}>
       <SiteNav />
 
       <section className="hero" aria-labelledby="hero-title">
-        <img className="hero__photo" src={PHOTO.src} alt={PHOTO.alt} fetchPriority="high" />
+        {photoOk && <img className="hero__photo" src={PHOTO.src} alt={PHOTO.alt} fetchPriority="high" onError={() => setPhotoOk(false)} />}
         <div className="container hero__grid">
           <div className="hero__copy">
             <p className="kicker">Esvyra for agencies and creative teams</p>
@@ -373,7 +375,7 @@ export default function Landing() {
           </div>
           <HeroPanel />
         </div>
-        <PhotoCredit />
+        {photoOk && <PhotoCredit />}
       </section>
 
       <LandingDemo />
