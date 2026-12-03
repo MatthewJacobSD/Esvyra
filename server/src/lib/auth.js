@@ -1,0 +1,47 @@
+import { prisma } from "../db.js";
+import { HttpError } from "./errors.js";
+import { supabase } from "./supabase.js";
+
+// Verifies the Supabase access token and makes sure a matching User row exists.
+export async function requireUser(req, _res, next) {
+  const header = req.get("authorization") ?? "";
+  const token = header.startsWith("Bearer ") ? header.slice(7) : null;
+  if (!token) return next(new HttpError(401, "Sign in required"));
+  if (!supabase) return next(new HttpError(500, "Auth is not configured"));
+
+  let claims;
+  try {
+    const { data, error } = await supabase.auth.getClaims(token);
+    claims = error ? null : data?.claims;
+  } catch {
+    claims = null; // malformed token
+  }
+  if (!claims?.sub || claims.is_anonymous) {
+    return next(new HttpError(401, "Invalid or expired session"));
+  }
+
+  req.user = await prisma.user.upsert({
+    where: { id: claims.sub },
+    update: { email: claims.email },
+    create: { id: claims.sub, email: claims.email },
+  });
+  next();
+}
+
+// Loads the workspace from :workspaceId and checks the user's role in it.
+export function requireMember(...roles) {
+  return async (req, _res, next) => {
+    const membership = await prisma.membership.findUnique({
+      where: { workspaceId_userId: { workspaceId: req.params.workspaceId, userId: req.user.id } },
+      include: { workspace: true },
+    });
+    // 404 rather than 403 so ids of other workspaces are not confirmed.
+    if (!membership) return next(new HttpError(404, "Workspace not found"));
+    if (roles.length && !roles.includes(membership.role)) {
+      return next(new HttpError(403, "You don't have permission to do this"));
+    }
+    req.membership = membership;
+    req.workspace = membership.workspace;
+    next();
+  };
+}

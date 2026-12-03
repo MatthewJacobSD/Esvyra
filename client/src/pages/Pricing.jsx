@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { PLANS, YEARLY_DISCOUNT, priceFor } from "@esvyra/shared/plans";
+import { Link } from "../lib/router.jsx";
 
 export default function Pricing() {
   const [billing, setBilling] = useState("monthly");
@@ -51,12 +52,12 @@ export default function Pricing() {
                       ? `Billed yearly at €${price * 12} per user`
                       : "Billed monthly, cancel anytime"}
                 </p>
-                <a
-                  href="#start"
+                <Link
+                  to={plan.priceMonthly ? `/signup?plan=${plan.id}&interval=${billing}` : "/signup"}
                   className={`btn btn--lg plan__cta ${plan.highlighted ? "btn--primary" : "btn--dark-outline"}`}
                 >
                   {plan.cta}
-                </a>
+                </Link>
                 <ul className="plan__features">
                   {plan.features.map((f) => (
                     <li key={f}>{f}</li>

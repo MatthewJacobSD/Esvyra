@@ -42,3 +42,22 @@ npm run db:migrate    # create and apply a migration after editing schema.prisma
 npm run db:generate   # regenerate the client
 npm run db:studio     # browse data
 ```
+
+## Accounts and billing
+
+- **Sign-up / log-in**: Supabase Auth (email + password) in the browser. The API verifies the access token on every request and creates a matching `users` row.
+- **Workspaces**: each account creates a workspace on first login. Plans belong to the workspace.
+- **Billing**: Stripe Checkout for Pro and Business (per-seat, monthly or yearly, 14-day trial on the first subscription). The Stripe customer portal handles plan changes, card updates and cancellation. A webhook at `/api/stripe/webhook` keeps the workspace plan in sync.
+
+### First-time setup
+
+1. `cp client/.env.example client/.env` and add the Supabase/Stripe values in `server/.env` (see `server/.env.example`).
+2. `npm run db:deploy` to create the tables.
+3. In Supabase > Authentication > URL Configuration, set Site URL to `http://localhost:5173` and add `http://localhost:5173/app` as a redirect URL.
+4. With a Stripe **test** key in `server/.env`: `npm run stripe:setup` creates the products and prices.
+5. Forward webhooks while developing (Stripe CLI):
+   `stripe listen --forward-to localhost:3001/api/stripe/webhook`
+   and put the `whsec_...` it prints in `STRIPE_WEBHOOK_SECRET`.
+6. Turn on the customer portal once in Stripe test mode: Settings > Billing > Customer portal.
+
+Test card: `4242 4242 4242 4242`, any future date, any CVC.

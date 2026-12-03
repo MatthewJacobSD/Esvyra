@@ -1,4 +1,5 @@
 import "./Landing.css";
+import { Link } from "../lib/router.jsx";
 import Pricing from "./Pricing.jsx";
 
 const METHOD = [
@@ -72,8 +73,8 @@ export default function Landing() {
             <a href="#pricing">Pricing</a>
           </nav>
           <div className="nav__actions">
-            <a href="#start" className="btn btn--ghost">Log in</a>
-            <a href="#start" className="btn btn--primary">Get started</a>
+            <Link to="/login" className="btn btn--ghost">Log in</Link>
+            <Link to="/signup" className="btn btn--primary">Get started</Link>
           </div>
         </div>
       </header>
@@ -90,7 +91,7 @@ export default function Landing() {
               clients and prove results, without juggling spreadsheets and chat threads.
             </p>
             <div className="hero__cta">
-              <a href="#pricing" className="btn btn--primary btn--lg">Start free</a>
+              <Link to="/signup" className="btn btn--primary btn--lg">Start free</Link>
               <a href="#method" className="btn btn--outline btn--lg">See how it works</a>
             </div>
           </div>
@@ -150,7 +151,7 @@ export default function Landing() {
         <div className="container cta__inner">
           <h2 className="cta__title">Bring your clients and campaigns together.</h2>
           <p className="cta__lead">Set up your workspace in minutes. The Free plan needs no credit card.</p>
-          <a href="#" className="btn btn--light btn--lg">Create your workspace</a>
+          <Link to="/signup" className="btn btn--light btn--lg">Create your workspace</Link>
         </div>
       </section>
 

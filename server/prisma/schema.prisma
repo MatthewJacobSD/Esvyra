@@ -38,24 +38,29 @@ enum Role {
 
 // A paying customer: one agency or team. Plan limits apply per workspace.
 model Workspace {
-  id                 String             @id @default(uuid()) @db.Uuid
-  name               String
-  slug               String             @unique
-  plan               Plan               @default(FREE)
-  subscriptionStatus SubscriptionStatus @default(ACTIVE)
-  billingInterval    BillingInterval    @default(MONTHLY)
-  trialEndsAt        DateTime?
-  currentPeriodEnd   DateTime?
-  createdAt          DateTime           @default(now())
-  updatedAt          DateTime           @updatedAt
+  id                   String             @id @default(uuid()) @db.Uuid
+  name                 String
+  slug                 String             @unique
+  plan                 Plan               @default(FREE)
+  subscriptionStatus   SubscriptionStatus @default(ACTIVE)
+  billingInterval      BillingInterval    @default(MONTHLY)
+  trialEndsAt          DateTime?
+  currentPeriodEnd     DateTime?
+  cancelAtPeriodEnd    Boolean            @default(false)
+  // Stripe ids. The webhook keeps plan and status in sync from these.
+  stripeCustomerId     String?            @unique
+  stripeSubscriptionId String?            @unique
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
 
   members Membership[]
 
   @@map("workspaces")
 }
 
+// id is the Supabase Auth user id (auth.users.id).
 model User {
-  id        String   @id @default(uuid()) @db.Uuid
+  id        String   @id @db.Uuid
   email     String   @unique
   name      String?
   createdAt DateTime @default(now())
