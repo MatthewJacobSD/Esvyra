@@ -20,7 +20,7 @@ export default function Revenue() {
   }
 
   return (
-    <AppShell
+    <AppShell sample
       eyebrow="Revenue"
       title="Money in, clearly."
       actions={<div className="seg" role="group" aria-label="Time range">{Object.keys(RANGES).map((r) => <button key={r} type="button" className={range === r ? "is-active" : ""} aria-pressed={range === r} onClick={() => setRange(r)}>{r}</button>)}</div>}

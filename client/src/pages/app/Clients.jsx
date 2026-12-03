@@ -20,7 +20,7 @@ export default function Clients() {
   const client = CLIENTS.find((c) => c.id === open);
 
   return (
-    <AppShell
+    <AppShell sample
       eyebrow="Clients"
       title="Every client, one view."
       actions={<button type="button" className="btn-d" onClick={() => toast.info("Add client", { body: "Client creation arrives with real data. This is test data for now." })}><Icon name="plus" size={16} /> Add client</button>}

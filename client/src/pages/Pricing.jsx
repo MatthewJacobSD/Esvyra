@@ -61,7 +61,7 @@ export default function Pricing() {
             const ctaClass = `btn btn--lg plan__cta ${plan.highlighted ? "btn--primary" : "btn--dark-outline"}`;
             return (
               <article key={plan.id} className={`plan${plan.highlighted ? " plan--highlighted" : ""}`}>
-                {plan.highlighted && <span className="plan__badge">Most popular</span>}
+                {plan.highlighted && <span className="plan__badge">Recommended</span>}
                 <h3 className="plan__name">{plan.name}</h3>
                 <p className="plan__tagline">{plan.tagline}</p>
                 <PlanPrice plan={plan} billing={billing} />

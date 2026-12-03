@@ -31,7 +31,7 @@ export default function Integrations() {
   }
 
   return (
-    <AppShell eyebrow="Integrations" title="Connect anything.">
+    <AppShell sample eyebrow="Integrations" title="Connect anything.">
       <div className="toolbar rise">
         <p className="box__sub" style={{ margin: 0 }}><strong style={{ color: "var(--foam)" }}>{connected}</strong> of {items.length} connected</p>
         <div className="seg" role="group" aria-label="Integration type">
