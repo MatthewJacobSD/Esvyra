@@ -5,6 +5,7 @@ import { Link, navigate, useLocation } from "../../lib/router.jsx";
 import { supabase } from "../../lib/supabase.js";
 import { useSession } from "../../lib/useSession.js";
 import Avatar from "../Avatar.jsx";
+import ThemeToggle from "../ThemeToggle.jsx";
 import { LogoMark } from "../brand/Logo.jsx";
 import { PageLoader } from "../brand/Loader.jsx";
 import { toast } from "../feedback/toast.js";
@@ -15,6 +16,13 @@ import "./app.css";
 const NAV = [
   { to: "/app", label: "Dashboard", icon: "dashboard" },
   { to: "/app/clients", label: "Clients", icon: "clients" },
+  { to: "/app/campaigns", label: "Campaigns", icon: "clients" },
+  { to: "/app/tasks", label: "Tasks", icon: "clients" },
+  { to: "/app/creators", label: "Creators", icon: "clients" },
+  { to: "/app/payouts", label: "Payouts", icon: "revenue" },
+  { to: "/app/organisations", label: "Organisations", icon: "team" },
+  { to: "/app/devices", label: "Devices", icon: "integrations" },
+  { to: "/app/chat", label: "Chat", icon: "team" },
   { to: "/app/automations", label: "Automations", icon: "automations" },
   { to: "/app/revenue", label: "Revenue", icon: "revenue" },
   { to: "/app/integrations", label: "Integrations", icon: "integrations" },
@@ -158,7 +166,8 @@ export default function AppShell({ title, eyebrow, actions, sample = false, chil
             <kbd>Ctrl K</kbd>
           </button>
           <div className="appbar__right">
-            <Link
+            <ThemeToggle className="theme-toggle--app" />
+                        <Link
               to="/app/submissions"
               className="icon-btn"
               aria-label={pending ? `${pending} uploads waiting for review` : "Nothing waiting for review"}

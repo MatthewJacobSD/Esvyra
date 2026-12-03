@@ -1,0 +1,61 @@
+/* Light and dark themes for the signed-in app.
+   The app is designed dark-first (components/app/app.css). Dark keeps that look;
+   light re-points the same variables and swaps the few hard-coded foam washes.
+   Same rules as design.md: gold is the one accent, no gradients, no glows. */
+
+[data-theme="light"] .app {
+  --ink: #faf7f3;
+  --ink-2: #ffffff;
+  --ink-3: #f2ede6;
+  --panel: #f6f2ec;
+  --foam: #1a1430;
+  --muted: rgba(26, 20, 48, 0.7);
+  --faint: rgba(26, 20, 48, 0.58);
+  --line: rgba(26, 20, 48, 0.09);
+  --line-2: rgba(26, 20, 48, 0.17);
+  /* Gold text needs a deeper shade on white to stay readable (4.5:1+). */
+  --gold: #8a5a14;
+  --gold-soft: rgba(176, 116, 32, 0.1);
+  --rose: #b0436a;
+  --lilac: #6650c4;
+  --ok: #1f7a4c;
+  --warn: #93600f;
+  --bad: #b63a3a;
+  --info: #2d5fa8;
+  --wash: rgba(26, 20, 48, 0.04);
+  --wash-2: rgba(26, 20, 48, 0.07);
+  color-scheme: light;
+}
+
+[data-theme="light"] .app .appbar { background: rgba(250, 247, 243, 0.92); }
+[data-theme="light"] .app :is(.side__link:hover, .btn-g:hover, .btn-q:hover, .table tbody tr:hover) { background: var(--wash); }
+[data-theme="light"] .app :is(.side__link.is-active, .seg button.is-active, .toggle button.is-active) { background: var(--wash-2); }
+[data-theme="light"] .app :is(.progress, .barlist__track) { background: var(--wash-2); }
+[data-theme="light"] .app .chart__grid { stroke: rgba(26, 20, 48, 0.08); }
+[data-theme="light"] .app .btn-g:hover { border-color: rgba(26, 20, 48, 0.3); }
+/* The one primary action keeps the warm gold fill; only its text colour is fixed. */
+[data-theme="light"] .app :is(.btn-d, .button--primary) { border-color: #e2b675; background: #f2c98f; color: #1a1230; }
+[data-theme="light"] .app :is(.btn-d, .button--primary):hover { border-color: #d9a85f; background: #f6d6a8; }
+[data-theme="light"] .app :is(.box, .card, .sub, .drivebar) { box-shadow: 0 1px 2px rgba(26, 20, 48, 0.04); }
+[data-theme="light"] .confirm { border-color: rgba(26, 20, 48, 0.17); background: #ffffff; color: #1a1430; box-shadow: 0 18px 40px -20px rgba(26, 20, 48, 0.35); }
+[data-theme="light"] .confirm :is(.confirm__body, .confirm__field) { color: rgba(26, 20, 48, 0.7); }
+[data-theme="light"] .confirm .input { border-color: rgba(26, 20, 48, 0.17); background: #faf7f3; }
+[data-theme="light"] .confirm .btn-g { border-color: rgba(26, 20, 48, 0.17); }
+
+/* Theme toggle inside the app bar matches the other icon buttons. */
+.theme-toggle--app {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--r, 6px);
+  border-color: var(--line);
+  background: transparent;
+  color: var(--muted);
+}
+.theme-toggle--app:hover { color: var(--foam); border-color: var(--line-2); }
+
+/* Light scrollbars on pages that actually turn light (app and auth); the landing stays dusk. */
+:root[data-theme="light"]:has(.app, .auth-split) { scrollbar-color: #c9bfb2 #f2ede6; }
+:root[data-theme="light"]:has(.app, .auth-split) ::-webkit-scrollbar-track,
+:root[data-theme="light"]:has(.app, .auth-split) ::-webkit-scrollbar-corner { background: #f2ede6; }
+:root[data-theme="light"]:has(.app, .auth-split) ::-webkit-scrollbar-thumb { border-color: #f2ede6; background: #c9bfb2; }
+[data-theme="light"] .app :is(.pipeline, .side__nav, .table-wrap)::-webkit-scrollbar-thumb { background: rgba(26, 20, 48, 0.18); }

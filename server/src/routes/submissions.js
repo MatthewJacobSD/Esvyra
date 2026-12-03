@@ -8,6 +8,7 @@ import { driveError, driveFor, moveFile, streamFile, trashFile, uploadFile } fro
 import { HttpError } from "../lib/errors.js";
 import { audit, requirePermission } from "../lib/permissions.js";
 import { sign, verify } from "../lib/secrets.js";
+import { broadcast } from "../realtime.js";
 
 // Photo and video uploads for the team's Google Drive.
 // Members' uploads wait in "Pending review"; Mentors and above approve them into
@@ -165,6 +166,7 @@ submissions.post("/", async (req, res) => {
     req.pipe(bb);
   });
 
+  broadcast("submission.created", { workspaceId: req.workspace.id, submission: dto(created, req.user.id) });
   res.status(201).json({ submission: dto(created, req.user.id) });
 });
 
@@ -216,6 +218,7 @@ submissions.post("/:submissionId/review", requirePermission("submissions.review"
     ...(note ? { detail: { note } } : {}),
   });
   const updated = await prisma.submission.findUnique({ where: { id: s.id }, include });
+  broadcast("submission.reviewed", { workspaceId: req.workspace.id, submission: dto(updated, req.user.id) });
   res.json({ submission: dto(updated, req.user.id) });
 });
 

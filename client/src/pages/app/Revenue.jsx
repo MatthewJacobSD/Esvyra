@@ -50,6 +50,9 @@ export default function Revenue() {
       </div>
       <section className="box rise" style={{ "--i": 6 }}>
         <div className="box__head"><h2 className="box__title">Invoices</h2></div>
+        {invoices.length === 0 ? (
+          <p className="empty">No invoices yet.</p>
+        ) : (
         <div className="table-wrap">
           <table className="table">
             <thead><tr><th>Invoice</th><th>Client</th><th>Due</th><th>Status</th><th className="num">Amount</th><th /></tr></thead>
@@ -71,6 +74,7 @@ export default function Revenue() {
             </tbody>
           </table>
         </div>
+        )}
       </section>
     </AppShell>
   );

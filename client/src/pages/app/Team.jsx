@@ -285,7 +285,7 @@ function Transfer({ workspaceId, members, me, onDone }) {
 
 export default function Team() {
   const session = useSession();
-  const { me: account, workspace } = useWorkspace(Boolean(session));
+  const { me: account, workspace, error: meError } = useWorkspace(Boolean(session));
   const [data, setData] = useState(null);
   const [tab, setTab] = useState("members");
   const [query, setQuery] = useState("");
@@ -293,7 +293,7 @@ export default function Team() {
 
   const load = useCallback(() => {
     if (!workspace) return;
-    api(`/workspaces/${workspace.id}/members`).then(setData).catch((err) => setError(err.message));
+    api(`/workspaces/${workspace.id}/members`).then(setData).catch((err) => { setError(err.message); setData({ members: [], invites: [], me: null }); });
   }, [workspace?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(load, [load]);
@@ -313,7 +313,21 @@ export default function Team() {
     return c;
   }, [data]);
 
-  if (account && !workspace) {
+  if (meError) {
+    return (
+      <AppShell eyebrow="Team" title="Team">
+        <p className="alert alert--error">{meError}</p>
+      </AppShell>
+    );
+  }
+  if (!account) {
+    return (
+      <AppShell eyebrow="Team" title="Team">
+        <div className="box"><Skeleton h={16} w="60%" /><Skeleton h={16} w="45%" style={{ marginTop: 14 }} /></div>
+      </AppShell>
+    );
+  }
+  if (!workspace) {
     return (
       <AppShell eyebrow="Team" title="Team">
         <div className="box"><p className="muted">Create a workspace first, then invite your team.</p></div>
@@ -383,7 +397,10 @@ export default function Team() {
                   {!query && data.invites.map((inv) => <InviteRow key={inv.id} inv={inv} me={me} workspaceId={workspace.id} onChanged={load} />)}
                 </tbody>
               </table>
-              {!rows.length && <p className="empty">No one matches “{query}”.</p>}
+              {rows.length === 0 && !query && data.invites.length === 0 && (
+                <p className="empty">No one on the team yet. Invite your first teammate above.</p>
+              )}
+              {rows.length === 0 && query && <p className="empty">No one matches “{query}”.</p>}
             </div>
           )}
         </section>

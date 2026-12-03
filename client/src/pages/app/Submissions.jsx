@@ -7,6 +7,7 @@ import { Skeleton } from "../../components/brand/Loader.jsx";
 import { confirmAction } from "../../components/feedback/confirm.jsx";
 import { toast } from "../../components/feedback/toast.js";
 import { api, upload } from "../../lib/api.js";
+import { connectRealtime } from "../../lib/realtime.js";
 import { useSession } from "../../lib/useSession.js";
 
 const ACCEPT = "image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,image/avif,video/mp4,video/quicktime,video/webm,video/x-matroska,video/x-msvideo,video/mpeg,video/3gpp";
@@ -340,7 +341,7 @@ function SubmissionCard({ workspaceId, s, role, onChanged }) {
 
 export default function Submissions() {
   const session = useSession();
-  const { me: account, workspace } = useWorkspace(Boolean(session));
+  const { me: account, workspace, error: meError } = useWorkspace(Boolean(session));
   const role = workspace?.role;
   const reviewer = role && can(role, "submissions.viewAll");
   const [filter, setFilter] = useState(reviewer ? "PENDING" : "ALL");
@@ -363,7 +364,8 @@ export default function Submissions() {
   }, []);
 
   const loadDrive = useCallback(() => {
-    if (workspace) api(`/workspaces/${workspace.id}/drive`).then(setDrive).catch((err) => setError(err.message));
+    if (!workspace) return;
+    api(`/workspaces/${workspace.id}/drive`).then(setDrive).catch((err) => { setError(err.message); setDrive({ connected: false, configured: false, canManage: false }); });
   }, [workspace?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const load = useCallback(() => {
@@ -371,13 +373,32 @@ export default function Submissions() {
     const q = new URLSearchParams();
     if (filter !== "ALL") q.set("status", filter);
     if (mine) q.set("mine", "1");
-    api(`/workspaces/${workspace.id}/submissions?${q}`).then(setData).catch((err) => setError(err.message));
+    api(`/workspaces/${workspace.id}/submissions?${q}`).then(setData).catch((err) => { setError(err.message); setData({ submissions: [], counts: {}, maxMb: 500 }); });
   }, [workspace?.id, filter, mine]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(loadDrive, [loadDrive]);
   useEffect(load, [load]);
+  useEffect(() => {
+    return connectRealtime((msg) => {
+      if (msg.type === "submission.created" || msg.type === "submission.reviewed") load();
+    });
+  }, [load]);
 
-  if (account && !workspace) {
+  if (meError) {
+    return (
+      <AppShell eyebrow="Uploads" title="Uploads">
+        <p className="alert alert--error">{meError}</p>
+      </AppShell>
+    );
+  }
+  if (!account) {
+    return (
+      <AppShell eyebrow="Uploads" title="Uploads">
+        <div className="box"><Skeleton h={16} w="60%" /><Skeleton h={16} w="45%" style={{ marginTop: 14 }} /></div>
+      </AppShell>
+    );
+  }
+  if (!workspace) {
     return (
       <AppShell eyebrow="Uploads" title="Uploads">
         <div className="box"><p className="muted">Create a workspace first.</p></div>

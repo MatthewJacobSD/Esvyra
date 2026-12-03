@@ -2,8 +2,12 @@
   "name": "@esvyra/shared",
   "private": true,
   "type": "module",
+  "scripts": {
+    "test": "node --test"
+  },
   "exports": {
     "./plans": "./plans.js",
-    "./roles": "./roles.js"
+    "./roles": "./roles.js",
+    "./scheduler": "./scheduler.js"
   }
 }

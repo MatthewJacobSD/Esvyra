@@ -11,7 +11,8 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:studio": "prisma studio",
-    "stripe:setup": "node --env-file-if-exists=.env scripts/stripe-setup.js"
+    "stripe:setup": "node --env-file-if-exists=.env scripts/stripe-setup.js",
+    "test": "node --test"
   },
   "dependencies": {
     "@esvyra/shared": "*",
@@ -23,7 +24,8 @@
     "cors": "^2.8.6",
     "express": "^5.3.0",
     "google-auth-library": "^11.3.4",
-    "stripe": "^23.2.0"
+    "stripe": "^23.2.0",
+    "ws": "^8.23.1"
   },
   "devDependencies": {
     "dotenv": "^18.0.10",

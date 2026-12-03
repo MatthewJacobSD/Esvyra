@@ -178,6 +178,7 @@ function TeamSummary({ workspace }) {
           ))}
         </ul>
       )}
+      {data && data.members.length === 0 && <p className="empty">No members yet. Invite your team from the Team page.</p>}
       {data && data.members.length > 5 && <p className="muted small">and {data.members.length - 5} more</p>}
     </section>
   );

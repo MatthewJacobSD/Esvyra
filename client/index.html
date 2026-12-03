@@ -11,7 +11,20 @@
       rel="stylesheet"
     />
     <link rel="preload" as="image" href="https://images.unsplash.com/photo-1470329508532-be27fda94658?auto=format&fit=crop&w=2400&q=75" />
+    <meta name="color-scheme" content="light dark" />
     <title>Esvyra</title>
+    <script>
+      // Apply the saved (or system) theme before the first paint so there is no flash.
+      (function () {
+        try {
+          var saved = localStorage.getItem("esvyra:theme");
+          var dark = saved ? saved === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+          document.documentElement.dataset.theme = dark ? "dark" : "light";
+        } catch (e) {
+          document.documentElement.dataset.theme = "light";
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
