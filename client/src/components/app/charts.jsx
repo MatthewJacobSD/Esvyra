@@ -2,11 +2,11 @@ import { useId, useMemo, useState } from "react";
 import { euro } from "../../data/demo.js";
 
 // Single-series area chart with a crosshair tooltip.
-export function AreaChart({ data, height = 220, format = euro, label = "Monthly revenue" }) {
+export function AreaChart({ data, height = 220, format = euro, label = "Monthly revenue", step = 5000, tick = (t) => (t ? `€${t / 1000}k` : "0"), tipLabel = (d) => `${d.m} 2026` }) {
   const id = useId().replace(/:/g, "");
   const [hover, setHover] = useState(null);
   const W = 640, H = height, P = { l: 48, r: 12, t: 14, b: 26 };
-  const max = Math.ceil(Math.max(...data.map((d) => d.v)) / 5000) * 5000;
+  const max = Math.max(step, Math.ceil(Math.max(...data.map((d) => d.v)) / step) * step);
   const x = (i) => P.l + (i * (W - P.l - P.r)) / (data.length - 1);
   const y = (v) => P.t + (1 - v / max) * (H - P.t - P.b);
   const line = data.map((d, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(d.v).toFixed(1)}`).join(" ");
@@ -36,7 +36,7 @@ export function AreaChart({ data, height = 220, format = euro, label = "Monthly 
         {ticks.map((t) => (
           <g key={t}>
             <line x1={P.l} x2={W - P.r} y1={y(t)} y2={y(t)} className="chart__grid" />
-            <text x={P.l - 8} y={y(t) + 4} className="chart__axis" textAnchor="end">{t ? `€${t / 1000}k` : "0"}</text>
+            <text x={P.l - 8} y={y(t) + 4} className="chart__axis" textAnchor="end">{tick(t)}</text>
           </g>
         ))}
         {data.map((d, i) => (i % 2 === 0 || i === data.length - 1) && (
@@ -53,7 +53,7 @@ export function AreaChart({ data, height = 220, format = euro, label = "Monthly 
       </svg>
       {hover !== null && (
         <div className="chart__tip" style={{ left: `${(x(hover) / W) * 100}%` }}>
-          <span>{data[hover].m} 2026</span>
+          <span>{tipLabel(data[hover])}</span>
           <strong>{format(data[hover].v)}</strong>
         </div>
       )}

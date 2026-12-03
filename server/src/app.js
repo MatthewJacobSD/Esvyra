@@ -82,7 +82,7 @@ export function createApp() {
 
   // Express 5 forwards rejected promises here.
   app.use((err, _req, res, _next) => {
-    if (err instanceof HttpError) {
+    if (err instanceof HttpError || err.name === "GoogleError") {
       return res.status(err.status).json({ error: err.message });
     }
     console.error("[error]", err);

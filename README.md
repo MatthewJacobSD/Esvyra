@@ -73,3 +73,17 @@ separate from Google's `avatar_url` so a Google sign-in never overwrites them.
 6. Turn on the customer portal once in Stripe test mode: Settings > Billing > Customer portal.
 
 Test card: `4242 4242 4242 4242`, any future date, any CVC.
+
+## Post scheduler
+
+`/app/scheduler` schedules posts for Facebook Pages and Instagram accounts a workspace runs openly.
+
+- **Source**: each brand has a Google Drive folder of images and videos and a Google Sheet with the file name in column A and the caption in column B. **Sync from Drive** adds every file that has a caption to the queue and lists files without one.
+- **Cadence**: posting ramps up, for example 1 post on day one, one more each day, up to 6 a day 3 hours apart. The plan is computed in `shared/scheduler.js` so the page preview and the API agree.
+- **AI label**: brands that post AI-made images or video turn on the label, and every caption gets `#AIgenerated · Made with AI` (the text is editable).
+- **Publishers**: *Dry run* (default, sends nothing), *Metricool* (each post goes to Metricool with its slot), or *Meta Graph API* (the server publishes each post when it falls due). After a post is live, its file moves to the brand's "posted" folder.
+- **Worker**: the API checks once a minute for due posts. Set `SCHEDULER_WORKER=off` on any extra server instance.
+
+Credentials are optional and listed under "Post scheduler" in `server/.env.example`. Without them the page shows sample data and dry runs only. The scheduler doesn't create or warm up accounts, and it doesn't hide automation or AI content from platforms or viewers.
+
+Tests: `npm test` runs the scheduler and media-link tests.

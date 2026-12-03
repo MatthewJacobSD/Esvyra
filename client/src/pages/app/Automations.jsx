@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import AppShell from "../../components/app/AppShell.jsx";
 import { toast } from "../../components/feedback/toast.js";
+import { Link } from "../../lib/router.jsx";
 import {
   ACTIVITY,
   AUTOMATIONS,
@@ -201,6 +202,7 @@ function AutomationsView() {
           <section className="panel" aria-labelledby="list-title">
             <div className="panel__head">
               <h2 id="list-title" className="panel__title">Automations</h2>
+              <Link to="/app/scheduler" className="ghost-btn">Post scheduler</Link>
               <button type="button" className="ghost-btn" onClick={() => toast.info("New automation", { body: "The builder arrives with real integrations. This is a preview." })}>+ New automation</button>
             </div>
             <ul className="autolist" role="listbox" aria-label="Automations">
