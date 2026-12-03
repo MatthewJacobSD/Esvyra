@@ -1,5 +1,7 @@
 import { Link } from "../lib/router.jsx";
 import { LogoMark } from "./brand/Logo.jsx";
+import AuthDoodles from "./AuthDoodles.jsx";
+import ThemeToggle from "./ThemeToggle.jsx";
 import "./auth-layout.css";
 
 // Deterministic star field so the sky looks the same on every render.
@@ -74,7 +76,24 @@ function DuneScene() {
           <stop offset="0.5" stopColor="#f2708a" />
           <stop offset="0.56" stopColor="#ffb98a" />
         </linearGradient>
-        <radialGradient id="glow" cx="0.55" cy="0.575" r="0.45">
+        {/* Sunrise sky: cool blue overhead warming to gold at the horizon. */}
+        <linearGradient id="sky-dawn" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#24346f" />
+          <stop offset="0.2" stopColor="#4b63a8" />
+          <stop offset="0.36" stopColor="#9a9fd0" />
+          <stop offset="0.46" stopColor="#f2b8b0" />
+          <stop offset="0.52" stopColor="#ffd09a" />
+          <stop offset="0.58" stopColor="#fff0cc" />
+        </linearGradient>
+        <linearGradient id="dune-dawn-fill" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#ffc98a" stopOpacity="0" />
+          <stop offset="0.25" stopColor="#ffc98a" />
+        </linearGradient>
+        <linearGradient id="dune-night-fill" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#0b0b2e" stopOpacity="0" />
+          <stop offset="0.25" stopColor="#0b0b2e" />
+        </linearGradient>
+        <radialGradient id="glow">
           <stop offset="0" stopColor="#ffe6c4" stopOpacity="0.95" />
           <stop offset="0.12" stopColor="#ffb98a" stopOpacity="0.55" />
           <stop offset="0.45" stopColor="#f2708a" stopOpacity="0.12" />
@@ -111,6 +130,9 @@ function DuneScene() {
       </defs>
 
       <rect width="800" height="1200" fill="url(#sky)" />
+      {/* The day cycle: night deepens after sunset, dawn colours fade in for sunrise. */}
+      <rect className="cycle cycle--night" width="800" height="1200" fill="#070a24" />
+      <rect className="cycle cycle--dawn" width="800" height="1200" fill="url(#sky-dawn)" />
 
       <g className="dunes__veil" fill="none" strokeLinecap="round" filter="url(#soft)">
         <path d="M-20 548 C 160 528 330 566 520 540 S 760 520 840 530" stroke="#ff9ab0" strokeOpacity="0.35" strokeWidth="10" />
@@ -119,6 +141,7 @@ function DuneScene() {
         <path d="M-20 516 C 200 500 420 524 640 506 S 800 500 840 504" stroke="#f08ab8" strokeOpacity="0.22" strokeWidth="5" />
       </g>
 
+      <g className="cycle cycle--stars">
       <g className="dunes__stars">
         {STARS.map((s, i) => (
           <circle
@@ -132,9 +155,13 @@ function DuneScene() {
           />
         ))}
       </g>
+      </g>
 
-      <rect width="800" height="1200" fill="url(#glow)" />
-      <circle className="dunes__sun" cx="440" cy="690" r="13" fill="#fff6e6" />
+      {/* Sun and its glow travel together: down behind the dunes, then back up. */}
+      <g className="cycle cycle--sun">
+        <circle cx="440" cy="690" r="430" fill="url(#glow)" />
+        <circle className="dunes__sun" cx="440" cy="690" r="13" fill="#fff6e6" />
+      </g>
 
       <rect y="600" width="800" height="120" fill="url(#haze)" />
 
@@ -155,6 +182,9 @@ function DuneScene() {
         <path d="M-40 1060 C 160 990 330 1010 520 1050 S 760 1040 860 1000 L 860 1200 L -40 1200 Z" fill="url(#d4)" />
         <path d="M-40 1060 C 160 990 330 1010 520 1050 C 360 1030 170 1030 -40 1085 Z" fill="#ff8a9e" opacity="0.28" />
       </g>
+      {/* Morning light warms the dunes; night cools them. */}
+      <rect className="cycle cycle--dune-dawn" y="600" width="800" height="600" fill="url(#dune-dawn-fill)" />
+      <rect className="cycle cycle--dune-night" y="600" width="800" height="600" fill="url(#dune-night-fill)" />
     </svg>
   );
 }
@@ -170,6 +200,11 @@ export default function AuthLayout({ variant = "login", children }) {
           <LogoMark size={32} />
           Esvyra
         </Link>
+        <p className="auth-split__phase" aria-hidden="true">
+          <span className="phase phase--dusk">Sunset</span>
+          <span className="phase phase--night">Nightfall</span>
+          <span className="phase phase--dawn">Sunrise</span>
+        </p>
         <div className="auth-split__copy">
           <p className="auth-split__kicker">{panel.kicker}</p>
           <p className="auth-split__title">{panel.title}</p>
@@ -178,12 +213,16 @@ export default function AuthLayout({ variant = "login", children }) {
       </aside>
 
       <main className="auth-split__main">
+        <AuthDoodles />
         <div className="auth-split__top">
           <Link to="/" className="auth-split__brand auth-split__brand--mobile">
             <LogoMark size={32} />
             Esvyra
           </Link>
-          <Link to="/" className="auth-split__home">← Back to home</Link>
+          <div className="auth-split__tools">
+            <Link to="/" className="auth-split__home">← Back to home</Link>
+            <ThemeToggle />
+          </div>
         </div>
         <div className="auth-split__form">{children}</div>
         <p className="auth-split__legal">© {new Date().getFullYear()} Esvyra</p>

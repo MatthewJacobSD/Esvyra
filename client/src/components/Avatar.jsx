@@ -6,16 +6,27 @@ function initials(name, email) {
   return ((parts[0]?.[0] ?? "?") + (parts[1]?.[0] ?? "")).toUpperCase();
 }
 
-// Shows the Google profile photo when there is one, otherwise initials.
-export default function Avatar({ user, name, size = 40 }) {
+// Photo the person uploaded in Esvyra, else their Google photo, else initials.
+// Esvyra's own photo lives under its own key so a Google sign-in never overwrites it.
+export function avatarUrl(user) {
+  const meta = user?.user_metadata ?? {};
+  return meta.esvyra_avatar_url || meta.avatar_url || meta.picture || "";
+}
+
+export default function Avatar({ user, name, size = 40, src, className = "" }) {
+  const photo = src ?? avatarUrl(user);
   const [broken, setBroken] = useState(false);
-  const photo = user?.user_metadata?.avatar_url || user?.user_metadata?.picture;
+  const [lastPhoto, setLastPhoto] = useState(photo);
+  if (photo !== lastPhoto) {
+    setLastPhoto(photo);
+    setBroken(false);
+  }
   const style = { width: size, height: size, fontSize: Math.round(size * 0.4) };
 
   if (photo && !broken) {
     return (
       <img
-        className="avatar"
+        className={`avatar ${className}`}
         src={photo}
         alt=""
         style={style}
@@ -25,7 +36,7 @@ export default function Avatar({ user, name, size = 40 }) {
     );
   }
   return (
-    <span className="avatar avatar--initials" style={style} aria-hidden="true">
+    <span className={`avatar avatar--initials ${className}`} style={style} aria-hidden="true">
       {initials(name, user?.email)}
     </span>
   );

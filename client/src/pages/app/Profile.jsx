@@ -2,6 +2,7 @@ import { useState } from "react";
 import AppShell from "../../components/app/AppShell.jsx";
 import { setMeCache, useMe } from "../../components/app/useMe.js";
 import Avatar from "../../components/Avatar.jsx";
+import { AvatarEditor, CoverEditor } from "../../components/ProfileMedia.jsx";
 import { Skeleton } from "../../components/brand/Loader.jsx";
 import { toast } from "../../components/feedback/toast.js";
 import { api } from "../../lib/api.js";
@@ -131,11 +132,14 @@ export default function Profile() {
     <AppShell>
       {error && <p className="alert alert--error" role="alert">{error}</p>}
 
-      {/* Banner + avatar header. The banner area takes a custom image later. */}
+      {/* Banner + avatar header. Both can be changed; see components/ProfileMedia.jsx. */}
       <section className="profile-hero rise">
-        <div className="profile-hero__banner" aria-hidden="true" />
+        <div className="profile-hero__banner profile-hero__banner--editable"><CoverEditor user={user} /></div>
         <div className="profile-hero__body">
-          <span className="profile-hero__avatar"><Avatar user={user} name={me?.user?.name} size={96} /></span>
+          <span className="profile-hero__avatar profile-hero__avatar--editable">
+            <Avatar user={user} name={me?.user?.name} size={96} />
+            <AvatarEditor user={user} />
+          </span>
           <div className="profile-hero__text">
             {me ? <h1 className="profile-hero__name">{me.user.name || "Add your name"}</h1> : <Skeleton h={28} w={220} />}
             <p className="muted profile-head__email">{user.email}</p>
