@@ -2,7 +2,7 @@
 
 Date: 2026-12-03  
 Branch: main  
-Latest commit: 302b7a0 (Add transitions to cards, tags, and inputs)
+Latest commit: 84e354d (Pin Node engine to 22.x to avoid Vercel major-upgrade warning)
 
 ## 1. Build and tests
 
