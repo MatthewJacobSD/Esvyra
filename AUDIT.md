@@ -2,7 +2,7 @@
 
 Date: 2026-12-03  
 Branch: main  
-Latest commit: be42ea3 (Add chat system (rooms, messages, realtime))
+Latest commit: 45ce209 (Add 5-colour tag system (live/inactive/danger/warning/info))
 
 ## 1. Build and tests
 
@@ -67,6 +67,15 @@ Migrations applied through `20261203260000_chat`.
 - Room join/leave support
 - Chat messages persisted and broadcast to room members
 - Client `connectRealtime` hook used by Submissions and Chat
+
+## 6.5. UI tag colour guide
+
+Consistent 5-colour tag system across the app:
+- Green (live/active): `.tone--live` with pulsing dot
+- Gray (inactive): `.tone--inactive`
+- Red (dangerous): `.tone--danger`
+- Yellow (warning): `.tone--warning`
+- Blue (info): `.tone--info`
 
 ## 7. Known limitations and follow-ups
 
