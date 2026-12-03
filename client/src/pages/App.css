@@ -167,3 +167,58 @@
 .field small { font-size: 0.8rem; font-weight: 400; }
 .form .linklike { justify-self: start; font-size: 0.9rem; }
 .auth__block { display: flex; align-items: center; justify-content: center; margin-top: 1rem; text-decoration: none; }
+
+/* App header nav */
+.topbar__left { display: flex; align-items: center; gap: 2rem; }
+.topnav { display: flex; gap: 0.25rem; }
+.topnav__link {
+  padding: 0.45rem 0.8rem;
+  border-radius: 8px;
+  color: var(--color-muted);
+  font-weight: 600;
+  font-size: 0.92rem;
+  text-decoration: none;
+}
+.topnav__link:hover { color: var(--color-text); background: var(--color-bg); }
+.topnav__link.is-active { color: #4f46e5; background: color-mix(in srgb, #4f46e5 8%, transparent); }
+.topbar__me { display: flex; align-items: center; gap: 0.6rem; color: var(--color-text); text-decoration: none; font-weight: 500; }
+.topbar__me:hover .topbar__email { text-decoration: underline; }
+
+/* Avatar */
+.avatar { flex: none; border-radius: 50%; object-fit: cover; }
+.avatar--initials {
+  display: inline-grid;
+  place-items: center;
+  background: linear-gradient(120deg, #4f46e5, #7c3aed 55%, #22d3ee);
+  color: #fff;
+  font-weight: 700;
+}
+
+/* Profile */
+.profile-head { display: flex; align-items: center; gap: 1.25rem; }
+.profile-head__email { margin: 0.2rem 0 0.35rem; }
+.small-text { font-size: 0.9rem; margin: 0; }
+.form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.field input:disabled { background: var(--color-bg); color: var(--color-muted); }
+.list { list-style: none; margin: 1rem 0 0; padding: 0; }
+.list__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--color-border);
+}
+.list__row:first-child { border-top: 0; }
+.list + .form { border-top: 1px solid var(--color-border); padding-top: 1.25rem; }
+.pill--ok { background: color-mix(in srgb, var(--color-ok) 12%, transparent); color: var(--color-ok); }
+
+@media (max-width: 720px) {
+  .topbar__email { display: none; }
+  .topbar__left { gap: 1rem; }
+}
+@media (max-width: 520px) {
+  .form-row { grid-template-columns: 1fr; }
+  .brand--small { font-size: 0; gap: 0; }
+  .profile-head { flex-direction: column; align-items: flex-start; }
+}

@@ -37,6 +37,17 @@ account.get("/me", async (req, res) => {
   });
 });
 
+account.patch("/me", async (req, res) => {
+  const raw = req.body?.name;
+  if (typeof raw !== "string") throw new HttpError(422, "Name is required");
+  const name = raw.trim().replace(/\s+/g, " ");
+  if (name.length < 1 || name.length > 80) {
+    throw new HttpError(422, "Name must be 1 to 80 characters");
+  }
+  const user = await prisma.user.update({ where: { id: req.user.id }, data: { name } });
+  res.json({ user: { id: user.id, email: user.email, name: user.name } });
+});
+
 function slugify(name) {
   const base = name
     .toLowerCase()

@@ -20,10 +20,12 @@ export async function requireUser(req, _res, next) {
     return next(new HttpError(401, "Invalid or expired session"));
   }
 
+  // The name from Google is only a starting value for display; people can edit it.
+  const metaName = claims.user_metadata?.full_name || claims.user_metadata?.name || null;
   req.user = await prisma.user.upsert({
     where: { id: claims.sub },
     update: { email: claims.email },
-    create: { id: claims.sub, email: claims.email },
+    create: { id: claims.sub, email: claims.email, name: metaName },
   });
   next();
 }
