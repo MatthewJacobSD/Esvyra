@@ -18,7 +18,6 @@ const NAV = [
   { to: "/app/clients", label: "Clients", icon: "clients" },
   { to: "/app/automations", label: "Automations", icon: "automations" },
   { to: "/app/revenue", label: "Revenue", icon: "revenue" },
-  { to: "/app/media", label: "Media", icon: "media" },
   { to: "/app/integrations", label: "Integrations", icon: "integrations" },
 ];
 const NAV_TEAM = [

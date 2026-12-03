@@ -14,7 +14,6 @@ const COMMANDS = [
   { group: "Go to", label: "Uploads", hint: "G U", run: () => navigate("/app/submissions") },
   { group: "Go to", label: "Workspace & billing", hint: "G W", run: () => navigate("/app/workspace") },
   { group: "Go to", label: "Profile", hint: "G P", run: () => navigate("/app/profile") },
-  { group: "Go to", label: "Media library", run: () => navigate("/app/media") },
   { group: "Quick actions", label: "Switch light / dark theme", run: () => setTheme(getTheme() === "dark" ? "light" : "dark") },
   { group: "Quick actions", label: "Invite a teammate", run: () => navigate("/app/team") },
   { group: "Quick actions", label: "Upload photos or videos", run: () => navigate("/app/submissions") },
