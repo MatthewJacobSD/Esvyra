@@ -27,6 +27,13 @@ export function createApp() {
   const app = express();
 
   app.set("trust proxy", 1);
+  app.use((_req, res, next) => {
+    res.setHeader("X-Frame-Options", "DENY");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+    res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+    next();
+  });
   // CLIENT_ORIGIN may list several origins separated by commas (for example both Vercel domains).
   const origins = (process.env.CLIENT_ORIGIN ?? "http://localhost:5173").split(",").map((o) => o.trim()).filter(Boolean);
   app.use(cors({ origin: origins }));

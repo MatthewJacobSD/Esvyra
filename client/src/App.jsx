@@ -4,6 +4,10 @@ import { useLocation } from "./lib/router.jsx";
 import AuthPage from "./pages/AuthPage.jsx";
 import Landing from "./pages/Landing.jsx";
 import ResetPassword from "./pages/ResetPassword.jsx";
+import Privacy from "./pages/Privacy.jsx";
+import Terms from "./pages/Terms.jsx";
+import Cookies from "./pages/Cookies.jsx";
+import DataDeletion from "./pages/DataDeletion.jsx";
 
 // App and secondary pages load on demand, behind the animated loader.
 const About = lazy(() => import("./pages/About.jsx"));
@@ -32,6 +36,10 @@ const ROUTES = {
   "/signup": () => <AuthPage mode="signup" />,
   "/forgot-password": () => <AuthPage mode="forgot" />,
   "/reset-password": ResetPassword,
+  "/privacy": Privacy,
+  "/terms": Terms,
+  "/cookies": Cookies,
+  "/data-deletion": DataDeletion,
   "/app": Dashboard,
   "/app/clients": Clients,
   "/app/integrations": Integrations,
