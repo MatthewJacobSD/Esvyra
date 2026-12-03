@@ -12,6 +12,20 @@ datasource db {
 
 // ---------- SaaS core: workspaces, members, plans ----------
 
+enum SocialPublisher {
+  DRY_RUN
+  METRICOOL
+  META
+}
+
+enum SocialPostStatus {
+  QUEUED
+  SCHEDULED
+  PUBLISHED
+  FAILED
+  SKIPPED
+}
+
 // Must match the ids in shared/plans.js. ENTERPRISE is set by hand after a sales deal.
 enum Plan {
   FREE
@@ -69,11 +83,12 @@ model Workspace {
   createdAt            DateTime           @default(now())
   updatedAt            DateTime           @updatedAt
 
-  members     Membership[]
-  invites     Invite[]
-  submissions Submission[]
-  auditEvents AuditEvent[]
-  drive       DriveConnection?
+  members      Membership[]
+  invites      Invite[]
+  submissions  Submission[]
+  auditEvents  AuditEvent[]
+  drive        DriveConnection?
+  socialBrands SocialBrand[]
 
   @@map("workspaces")
 }
@@ -197,4 +212,57 @@ model AuditEvent {
   @@index([workspaceId, createdAt])
   @@index([actorId])
   @@map("audit_events")
+}
+
+model SocialBrand {
+  id             String           @id @default(uuid()) @db.Uuid
+  workspaceId    String           @db.Uuid
+  name           String
+  publisher      SocialPublisher  @default(DRY_RUN)
+  networks       String[]         @default(["facebook"])
+  driveFolderId  String?
+  postedFolderId String?
+  sheetId        String?
+  sheetRange     String           @default("A2:B")
+  metricoolBlogId String?
+  metaPageId     String?
+  cadence        Json
+  aiGenerated    Boolean          @default(false)
+  aiLabel        String           @default("Made with AI")
+  rampStartedOn  String?
+  paused         Boolean          @default(false)
+  lastSyncedAt   DateTime?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  workspace Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  posts     SocialPost[]
+
+  @@index([workspaceId])
+  @@map("social_brands")
+}
+
+model SocialPost {
+  id            String            @id @default(uuid()) @db.Uuid
+  brandId       String            @db.Uuid
+  driveFileId   String
+  fileName      String
+  mimeType      String
+  caption       String
+  status        SocialPostStatus  @default(QUEUED)
+  scheduledFor  DateTime?
+  publishedAt   DateTime?
+  externalId    String?
+  error         String?
+  attempts      Int               @default(0)
+  movedToPosted Boolean           @default(false)
+  views         Int?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  brand SocialBrand @relation(fields: [brandId], references: [id], onDelete: Cascade)
+
+  @@unique([brandId, driveFileId])
+  @@index([status, scheduledFor])
+  @@map("social_posts")
 }
