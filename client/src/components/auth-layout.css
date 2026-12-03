@@ -142,9 +142,11 @@
 .auth-split__form .field input { background: var(--color-surface); }
 [data-theme="dark"] .auth-split__form .field input { background: var(--color-elevated); }
 [data-theme="dark"] .auth-split__form .button--primary {
-  background: linear-gradient(110deg, #ffd39a, #f29ab6 55%, #b79cff);
-  color: #110c27;
+  background: #f2c98f;
+  color: #1a1230;
+  box-shadow: none;
 }
+[data-theme="dark"] .auth-split__form .button--primary:not(:disabled):hover { background: #f6d6a8; box-shadow: none; }
 .auth-split__form .field input:focus-visible,
 .auth-split__form .button:focus-visible { outline-color: #c45a8a; }
 .auth-split__form .auth__switch a,

@@ -55,7 +55,7 @@ export default function Dashboard() {
   }));
 
   return (
-    <AppShell
+    <AppShell sample
       eyebrow={new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}
       title={`${greeting()}${first ? `, ${first}` : ""}.`}
       actions={

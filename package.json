@@ -17,7 +17,8 @@
     "db:migrate": "npm run db:migrate -w server",
     "db:studio": "npm run db:studio -w server",
     "db:deploy": "npm run db:deploy -w server",
-    "stripe:setup": "npm run stripe:setup -w server"
+    "stripe:setup": "npm run stripe:setup -w server",
+    "test": "npm test -w shared -w server"
   },
   "devDependencies": {
     "concurrently": "^9.2.1"

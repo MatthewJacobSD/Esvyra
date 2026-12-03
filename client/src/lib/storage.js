@@ -1,7 +1,7 @@
 import { supabase } from "./supabase.js";
 
 // Buckets created by supabase/storage.sql. Files live under <user id>/...
-export const BUCKETS = { profile: "profile-media", attachments: "attachments" };
+export const BUCKETS = { profile: "profile-media" };
 
 export const LIMITS = {
   profileImage: 8 * 1024 * 1024,
@@ -48,22 +48,6 @@ export function friendlyStorageError(err) {
   return msg || "The upload failed. Please try again.";
 }
 
-function safeName(name) {
-  const dot = name.lastIndexOf(".");
-  const base = (dot > 0 ? name.slice(0, dot) : name)
-    .normalize("NFKD")
-    .replace(/[^a-zA-Z0-9]+/g, "-")
-    .replace(/^-|-$/g, "")
-    .slice(0, 48);
-  const ext = dot > 0 ? name.slice(dot + 1).toLowerCase().replace(/[^a-z0-9]/g, "") : "";
-  return `${base || "file"}${ext ? `.${ext}` : ""}`;
-}
-
-export function objectPath(userId, fileName, prefix = "") {
-  const stamp = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  return `${userId}/${prefix}${stamp}-${safeName(fileName)}`;
-}
-
 /**
  * Uploads straight to Supabase Storage with progress. supabase-js's upload()
  * has no progress events, so this talks to the same REST endpoint over XHR.
@@ -107,26 +91,6 @@ export async function uploadWithProgress({ bucket, path, file, contentType, onPr
 
 export function publicUrl(bucket, path) {
   return supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl;
-}
-
-// Lists the signed-in user's attachments, newest first, with 1-hour signed URLs.
-export async function listAttachments(userId) {
-  const bucket = supabase.storage.from(BUCKETS.attachments);
-  const { data, error } = await bucket.list(userId, { limit: 200, sortBy: { column: "created_at", order: "desc" } });
-  if (error) throw error;
-  const files = (data ?? []).filter((f) => f.id && f.name !== ".emptyFolderPlaceholder");
-  if (!files.length) return [];
-  const paths = files.map((f) => `${userId}/${f.name}`);
-  const { data: signed, error: signError } = await bucket.createSignedUrls(paths, 3600);
-  if (signError) throw signError;
-  return files.map((f, i) => ({
-    path: paths[i],
-    name: f.name.replace(/^[a-z0-9]+-/, ""),
-    type: f.metadata?.mimetype ?? "",
-    size: f.metadata?.size ?? 0,
-    createdAt: f.created_at,
-    url: signed[i]?.signedUrl,
-  }));
 }
 
 export async function removeObject(bucket, path) {

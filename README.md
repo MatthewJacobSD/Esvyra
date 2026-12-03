@@ -43,15 +43,12 @@ npm run db:generate   # regenerate the client
 npm run db:studio     # browse data
 ```
 
-## File uploads (Supabase Storage)
+## Profile photos and covers (Supabase Storage)
 
-Avatars, cover banners and the Media library upload straight from the browser to
-Supabase Storage with the signed-in user's token. Run `supabase/storage.sql` once
-in the Supabase SQL editor. It creates two buckets, each limited to the owner's
-`<user id>/` folder:
-
-- `profile-media` (public, images up to 8 MB): avatars and cover banners.
-- `attachments` (private, images up to 10 MB and videos up to 50 MB): read through 1-hour signed URLs.
+Avatars and cover banners upload straight from the browser to Supabase Storage
+with the signed-in user's token. Run `supabase/storage.sql` once in the Supabase
+SQL editor. It creates the public `profile-media` bucket (images up to 8 MB),
+where each person can only write to their own `<user id>/` folder.
 
 The chosen photo and cover are saved on the Supabase user as
 `user_metadata.esvyra_avatar_url`, `esvyra_banner_url` and `esvyra_banner_preset`,
@@ -76,3 +73,17 @@ separate from Google's `avatar_url` so a Google sign-in never overwrites them.
 6. Turn on the customer portal once in Stripe test mode: Settings > Billing > Customer portal.
 
 Test card: `4242 4242 4242 4242`, any future date, any CVC.
+
+## Post scheduler
+
+`/app/scheduler` schedules posts for Facebook Pages and Instagram accounts a workspace runs openly.
+
+- **Source**: each brand has a Google Drive folder of images and videos and a Google Sheet with the file name in column A and the caption in column B. **Sync from Drive** adds every file that has a caption to the queue and lists files without one.
+- **Cadence**: posting ramps up, for example 1 post on day one, one more each day, up to 6 a day 3 hours apart. The plan is computed in `shared/scheduler.js` so the page preview and the API agree.
+- **AI label**: brands that post AI-made images or video turn on the label, and every caption gets `#AIgenerated · Made with AI` (the text is editable).
+- **Publishers**: *Dry run* (default, sends nothing), *Metricool* (each post goes to Metricool with its slot), or *Meta Graph API* (the server publishes each post when it falls due). After a post is live, its file moves to the brand's "posted" folder.
+- **Worker**: the API checks once a minute for due posts. Set `SCHEDULER_WORKER=off` on any extra server instance.
+
+Credentials are optional and listed under "Post scheduler" in `server/.env.example`. Without them the page shows sample data and dry runs only. The scheduler doesn't create or warm up accounts, and it doesn't hide automation or AI content from platforms or viewers.
+
+Tests: `npm test` runs the scheduler and media-link tests.

@@ -3,8 +3,8 @@ import { supabase } from "./supabase.js";
 
 // Cover presets: static dusk-palette backdrops for people who haven't uploaded a banner.
 export const BANNER_PRESETS = [
-  { id: "dusk", label: "Dusk dunes", css: "radial-gradient(circle at 62% 92%, #ffe6c4 0, #ffb98a 6%, transparent 30%), linear-gradient(180deg, #1d2a78 0%, #47358a 32%, #a24f92 58%, #f2708a 80%, #ffb98a 100%)" },
-  { id: "sunrise", label: "Sunrise", css: "radial-gradient(circle at 30% 100%, #fff3d6 0, #ffd09a 10%, transparent 40%), linear-gradient(180deg, #4b63a8 0%, #9a9fd0 40%, #f2b8b0 72%, #ffd09a 100%)" },
+  { id: "dusk", label: "Dusk dunes", css: "linear-gradient(180deg, #1d2a78 0%, #47358a 32%, #a24f92 58%, #e9788f 80%, #f2c98f 100%)" },
+  { id: "sunrise", label: "Sunrise", css: "linear-gradient(180deg, #4b63a8 0%, #9a9fd0 40%, #f2b8b0 72%, #f2c98f 100%)" },
   { id: "night", label: "Starlit", css: "radial-gradient(1px 1px at 20% 30%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 70% 20%, #fff 50%, transparent 51%), radial-gradient(1.5px 1.5px at 45% 55%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 85% 60%, #fff 50%, transparent 51%), linear-gradient(160deg, #0b1240 0%, #2a1d5c 60%, #6c3a86 100%)" },
   { id: "ember", label: "Ember", css: "linear-gradient(115deg, #2a1d5c 0%, #7a2f78 35%, #c45a8a 62%, #ffb98a 100%)" },
   { id: "mist", label: "Morning mist", css: "linear-gradient(135deg, #e8e2f7 0%, #f6dfe6 50%, #fde9cf 100%)" },

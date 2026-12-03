@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { can, roleName } from "@esvyra/shared/roles";
+import { api } from "../../lib/api.js";
 import { Link, navigate, useLocation } from "../../lib/router.jsx";
 import { supabase } from "../../lib/supabase.js";
 import { useSession } from "../../lib/useSession.js";
@@ -8,37 +10,97 @@ import { LogoMark } from "../brand/Logo.jsx";
 import { PageLoader } from "../brand/Loader.jsx";
 import { toast } from "../feedback/toast.js";
 import Icon from "./icons.jsx";
-import { useMe } from "./useMe.js";
+import { selectWorkspace, useWorkspace } from "./useMe.js";
 import "./app.css";
 
 const NAV = [
   { to: "/app", label: "Dashboard", icon: "dashboard" },
   { to: "/app/clients", label: "Clients", icon: "clients" },
-  { to: "/app/integrations", label: "Integrations", icon: "integrations" },
-  { to: "/app/automations", label: "Automations", icon: "automations", badge: "2" },
+  { to: "/app/automations", label: "Automations", icon: "automations" },
   { to: "/app/revenue", label: "Revenue", icon: "revenue" },
-  { to: "/app/media", label: "Media", icon: "media" },
+  { to: "/app/integrations", label: "Integrations", icon: "integrations" },
+];
+const NAV_TEAM = [
+  { to: "/app/submissions", label: "Uploads", icon: "upload", pending: true },
+  { to: "/app/team", label: "Team and roles", icon: "team" },
 ];
 const NAV_BOTTOM = [
   { to: "/app/workspace", label: "Workspace", icon: "workspace" },
   { to: "/app/profile", label: "Profile", icon: "profile" },
 ];
 
+// Uploads waiting for review, for people who can review. Shared across pages.
+let pendingCache = { id: null, n: 0, at: 0 };
+function usePending(workspace) {
+  const reviewer = workspace && can(workspace.role, "submissions.review");
+  const [n, setN] = useState(pendingCache.id === workspace?.id ? pendingCache.n : 0);
+  useEffect(() => {
+    if (!reviewer) return setN(0);
+    let live = true;
+    const load = (force) => {
+      if (!force && pendingCache.id === workspace.id && Date.now() - pendingCache.at < 60_000) return setN(pendingCache.n);
+      api(`/workspaces/${workspace.id}/submissions?status=PENDING&count=1`)
+        .then((r) => {
+          pendingCache = { id: workspace.id, n: r.counts.PENDING, at: Date.now() };
+          if (live) setN(r.counts.PENDING);
+        })
+        .catch(() => {});
+    };
+    load(false);
+    const onChange = () => load(true);
+    window.addEventListener("esvyra:submissions", onChange);
+    return () => {
+      live = false;
+      window.removeEventListener("esvyra:submissions", onChange);
+    };
+  }, [reviewer, workspace?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  return n;
+}
+
+function WorkspaceSwitch({ me, workspace }) {
+  const list = me?.workspaces ?? [];
+  const mark = (workspace?.name ?? "E").trim()[0]?.toUpperCase();
+  return (
+    <div className="side__ws">
+      <span className="side__ws-mark" aria-hidden="true">{mark}</span>
+      <div className="side__ws-text">
+        {list.length > 1 ? (
+          <select
+            className="side__ws-select"
+            value={workspace?.id}
+            aria-label="Switch workspace"
+            onChange={(e) => {
+              selectWorkspace(e.target.value);
+              navigate(window.location.pathname);
+            }}
+          >
+            {list.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+          </select>
+        ) : (
+          <strong>{workspace?.name ?? "No workspace yet"}</strong>
+        )}
+        <span>{workspace ? `${roleName(workspace.role)} · ${workspace.planDetails?.name ?? "Free"}` : "Create one in Workspace"}</span>
+      </div>
+    </div>
+  );
+}
+
 function NavItem({ item, active, onClick }) {
   return (
     <Link to={item.to} className={`side__link${active ? " is-active" : ""}`} aria-current={active ? "page" : undefined} onClick={onClick}>
       <Icon name={item.icon} />
       <span>{item.label}</span>
-      {item.badge && <span className="side__badge" aria-label={`${item.badge} need attention`}>{item.badge}</span>}
+      {item.badge ? <span className="side__badge" aria-label={`${item.badge} waiting for review`}>{item.badge}</span> : null}
     </Link>
   );
 }
 
 // The signed-in layout: sidebar, top bar, page header and animated content.
-export default function AppShell({ title, eyebrow, actions, children }) {
+export default function AppShell({ title, eyebrow, actions, sample = false, children }) {
   const session = useSession();
   const { pathname } = useLocation();
-  const { me } = useMe(Boolean(session));
+  const { me, workspace } = useWorkspace(Boolean(session));
+  const pending = usePending(workspace);
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -50,7 +112,6 @@ export default function AppShell({ title, eyebrow, actions, children }) {
   if (!session) return null;
 
   const name = me?.user?.name || session.user.user_metadata?.full_name || session.user.email;
-  const workspace = me?.workspaces?.[0];
   const isActive = (to) => (to === "/app" ? pathname === "/app" : pathname.startsWith(to));
 
   async function signOut() {
@@ -65,16 +126,12 @@ export default function AppShell({ title, eyebrow, actions, children }) {
         <Link to="/" className="side__brand">
           <LogoMark size={30} /> <span>Esvyra</span>
         </Link>
-        <div className="side__ws">
-          <span className="side__ws-dot" aria-hidden="true" />
-          <div>
-            <strong>{workspace?.name ?? "Your workspace"}</strong>
-            <span>{workspace?.planDetails?.name ?? "Free"} plan</span>
-          </div>
-        </div>
+        <WorkspaceSwitch me={me} workspace={workspace} />
         <nav className="side__nav">
           <p className="side__label">Operate</p>
           {NAV.map((n) => <NavItem key={n.to} item={n} active={isActive(n.to)} />)}
+          <p className="side__label">Team</p>
+          {NAV_TEAM.map((n) => <NavItem key={n.to} item={n.pending ? { ...n, badge: pending } : n} active={isActive(n.to)} />)}
           <p className="side__label">Account</p>
           {NAV_BOTTOM.map((n) => <NavItem key={n.to} item={n} active={isActive(n.to)} />)}
         </nav>
@@ -103,10 +160,15 @@ export default function AppShell({ title, eyebrow, actions, children }) {
           </button>
           <div className="appbar__right">
             <ThemeToggle className="theme-toggle--app" />
-            <button type="button" className="icon-btn" aria-label="Notifications" onClick={() => toast.info("You're all caught up", { body: "3 updates were read earlier today." })}>
-              <Icon name="bell" />
-              <span className="icon-btn__dot" aria-hidden="true" />
-            </button>
+                        <Link
+              to="/app/submissions"
+              className="icon-btn"
+              aria-label={pending ? `${pending} uploads waiting for review` : "Nothing waiting for review"}
+              title={pending ? `${pending} waiting for review` : "Nothing waiting for review"}
+            >
+              <Icon name="inbox" />
+              {pending > 0 && <span className="icon-btn__dot" aria-hidden="true" />}
+            </Link>
           </div>
         </header>
 
@@ -114,7 +176,12 @@ export default function AppShell({ title, eyebrow, actions, children }) {
           {(title || actions) && (
             <div className="page-head">
               <div>
-                {eyebrow && <p className="page-head__eyebrow">{eyebrow}</p>}
+                {(eyebrow || sample) && (
+                  <p className="page-head__eyebrow">
+                    {eyebrow}
+                    {sample && <span className="page-head__sample" title="These numbers are examples until your real data is connected">Sample data</span>}
+                  </p>
+                )}
                 {title && <h1 className="page-head__title">{title}</h1>}
               </div>
               {actions && <div className="page-head__actions">{actions}</div>}

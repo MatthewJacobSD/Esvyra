@@ -5,13 +5,13 @@
   height: 40px;
   padding: 0;
   border: 1px solid var(--color-border);
-  border-radius: 999px;
+  border-radius: 6px;
   background: var(--color-surface);
   color: var(--color-text);
   cursor: pointer;
   transition: border-color 0.2s ease, transform 0.2s ease, background 0.3s ease, color 0.3s ease;
 }
-.theme-toggle:hover { border-color: var(--color-accent); transform: rotate(-12deg); }
+.theme-toggle:hover { border-color: var(--color-accent); }
 .theme-toggle:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 .theme-toggle svg { overflow: visible; }
 
@@ -20,7 +20,7 @@
 .theme-toggle__rays {
   transform-box: view-box;
   transform-origin: 12px 12px;
-  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
 }
 /* Dark: the core grows into a moon, a shadow bites it, rays fold in. */
 [data-theme="dark"] .theme-toggle__core { transform: scale(1.65); }

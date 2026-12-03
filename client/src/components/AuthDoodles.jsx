@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 // Hand-drawn line doodles scattered around the form side of the auth pages.
 // Each one draws itself in, then floats; they drift slightly with the pointer.
 const DOODLES = [
-  { id: "sparkle", at: { top: "13%", left: "7%" }, size: 44, tone: "gold", depth: 14, d: ["M32 6 C34 24 40 30 58 32 C40 34 34 40 32 58 C30 40 24 34 6 32 C24 30 30 24 32 6Z"] },
+  { id: "camera", at: { top: "13%", left: "7%" }, size: 46, tone: "gold", depth: 14, d: ["M8 22 H20 L25 15 H39 L44 22 H56 V50 H8 Z", "M32 26 a9 9 0 1 0 0.01 0Z"] },
   { id: "squiggle", at: { top: "7%", left: "36%" }, size: 60, tone: "rose", depth: 6, d: ["M4 32 C10 20 16 44 22 32 S34 20 40 32 S52 44 60 32"] },
   { id: "sun", at: { top: "15%", right: "12%" }, size: 58, tone: "rose", depth: 10, d: ["M32 22 a10 10 0 1 0 0.01 0Z", "M32 6v8M32 50v8M6 32h8M50 32h8M14 14l6 6M44 44l6 6M14 50l6-6M44 20l6-6"] },
   { id: "plane", at: { top: "33%", left: "4%" }, size: 66, tone: "plum", depth: 18, d: ["M6 30 L58 8 L44 54 L32 38 Z", "M32 38 L58 8", "M32 38 L30 50 L38 43"] },

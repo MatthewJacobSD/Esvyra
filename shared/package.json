@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./plans": "./plans.js"
+    "./plans": "./plans.js",
+    "./roles": "./roles.js"
   }
 }
