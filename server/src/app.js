@@ -1,11 +1,27 @@
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import cors from "cors";
 import express from "express";
+import { PLANS, YEARLY_DISCOUNT } from "@esvyra/shared/plans";
 import { prisma } from "./db.js";
+import { HttpError } from "./lib/errors.js";
+import { account } from "./routes/account.js";
+import { billing } from "./routes/billing.js";
+import { stripeWebhook } from "./routes/stripeWebhook.js";
+
+// The built React app. Present after `npm run build`; absent in local dev,
+// where Vite serves the client on its own port.
+const clientDist = fileURLToPath(new URL("../../client/dist", import.meta.url));
 
 export function createApp() {
   const app = express();
 
+  app.set("trust proxy", 1);
   app.use(cors({ origin: process.env.CLIENT_ORIGIN ?? "http://localhost:5173" }));
+
+  // Stripe needs the raw body to check signatures, so mount before express.json().
+  app.use("/api/stripe/webhook", stripeWebhook);
+
   app.use(express.json());
 
   // Liveness: the process is up.
@@ -24,12 +40,41 @@ export function createApp() {
     }
   });
 
+  app.get("/api/plans", (_req, res) => {
+    res.json({ yearlyDiscount: YEARLY_DISCOUNT, plans: PLANS });
+  });
+
+  app.use("/api/workspaces/:workspaceId/billing", billing);
+  app.use("/api", account);
+
   app.use("/api", (_req, res) => {
     res.status(404).json({ error: "Not found" });
   });
 
+  if (existsSync(clientDist)) {
+    // Hashed assets can be cached forever; index.html must always be fresh.
+    app.use(
+      express.static(clientDist, {
+        index: false,
+        setHeaders(res, path) {
+          if (path.includes("/assets/")) {
+            res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+          }
+        },
+      }),
+    );
+    // Client-side routes (/login, /app/profile, ...) all load the SPA shell.
+    app.get(/^(?!\/api\/).*/, (_req, res) => {
+      res.setHeader("Cache-Control", "no-cache");
+      res.sendFile("index.html", { root: clientDist });
+    });
+  }
+
   // Express 5 forwards rejected promises here.
   app.use((err, _req, res, _next) => {
+    if (err instanceof HttpError) {
+      return res.status(err.status).json({ error: err.message });
+    }
     console.error("[error]", err);
     res.status(500).json({ error: "Internal server error" });
   });

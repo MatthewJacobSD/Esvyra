@@ -5,17 +5,22 @@
   "scripts": {
     "dev": "node --watch --env-file-if-exists=.env src/index.js",
     "start": "node --env-file-if-exists=.env src/index.js",
+    "build": "prisma generate && npm run build --prefix ../client",
     "postinstall": "prisma generate",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "stripe:setup": "node --env-file-if-exists=.env scripts/stripe-setup.js"
   },
   "dependencies": {
+    "@esvyra/shared": "*",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
+    "@supabase/supabase-js": "^2.120.0",
     "cors": "^2.8.6",
-    "express": "^5.3.0"
+    "express": "^5.3.0",
+    "stripe": "^23.2.0"
   },
   "devDependencies": {
     "dotenv": "^18.0.10",

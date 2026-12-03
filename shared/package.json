@@ -1,0 +1,8 @@
+{
+  "name": "@esvyra/shared",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./plans": "./plans.js"
+  }
+}

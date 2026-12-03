@@ -1,41 +1,18 @@
-import { useEffect, useState } from "react";
-import "./App.css";
-
-async function check(path) {
-  try {
-    const res = await fetch(path);
-    return res.ok ? "ok" : "error";
-  } catch {
-    return "error";
-  }
-}
-
-function StatusRow({ label, state }) {
-  return (
-    <li className="status-row">
-      <span>{label}</span>
-      <span className={`status-pill status-pill--${state}`}>{state}</span>
-    </li>
-  );
-}
+import { useLocation } from "./lib/router.jsx";
+import AuthPage from "./pages/AuthPage.jsx";
+import Dashboard from "./pages/Dashboard.jsx";
+import Landing from "./pages/Landing.jsx";
+import Profile from "./pages/Profile.jsx";
+import ResetPassword from "./pages/ResetPassword.jsx";
 
 export default function App() {
-  const [api, setApi] = useState("checking");
-  const [db, setDb] = useState("checking");
+  const { pathname } = useLocation();
 
-  useEffect(() => {
-    check("/api/health").then(setApi);
-    check("/api/health/db").then(setDb);
-  }, []);
-
-  return (
-    <main className="app">
-      <h1 className="app__title">Esvyra</h1>
-      <p className="app__subtitle">Project scaffold is running.</p>
-      <ul className="status-list">
-        <StatusRow label="API server" state={api} />
-        <StatusRow label="Database (Supabase)" state={db} />
-      </ul>
-    </main>
-  );
+  if (pathname === "/login") return <AuthPage mode="login" />;
+  if (pathname === "/signup") return <AuthPage mode="signup" />;
+  if (pathname === "/forgot-password") return <AuthPage mode="forgot" />;
+  if (pathname === "/reset-password") return <ResetPassword />;
+  if (pathname === "/app/profile") return <Profile />;
+  if (pathname.startsWith("/app")) return <Dashboard />;
+  return <Landing />;
 }

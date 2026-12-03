@@ -1,17 +1,28 @@
 {
   "name": "esvyra",
   "private": true,
-  "workspaces": ["client", "server"],
-  "engines": { "node": ">=22.18.0" },
+  "workspaces": [
+    "client",
+    "server",
+    "shared"
+  ],
+  "engines": {
+    "node": ">=22.18.0"
+  },
   "scripts": {
     "dev": "concurrently -n server,client -c blue,magenta \"npm run dev -w server\" \"npm run dev -w client\"",
-    "build": "npm run build -w client",
+    "build": "npm run build -w server",
     "start": "npm run start -w server",
     "db:generate": "npm run db:generate -w server",
     "db:migrate": "npm run db:migrate -w server",
-    "db:studio": "npm run db:studio -w server"
+    "db:studio": "npm run db:studio -w server",
+    "db:deploy": "npm run db:deploy -w server",
+    "stripe:setup": "npm run stripe:setup -w server"
   },
   "devDependencies": {
     "concurrently": "^9.2.1"
+  },
+  "overrides": {
+    "effect": "3.22.6"
   }
 }
