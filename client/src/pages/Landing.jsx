@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import "./Landing.css";
-import { Link } from "../lib/router.jsx";
 import SiteFooter from "../components/SiteFooter.jsx";
 import SiteNav from "../components/SiteNav.jsx";
+import { Link } from "../lib/router.jsx";
+import "./Landing.css";
 import Pricing from "./Pricing.jsx";
 
 // Unsplash photo, hotlinked as Unsplash's guidelines require, with credit shown on the hero.
@@ -12,61 +12,93 @@ const HERO_PHOTO = {
   authorUrl: "https://unsplash.com/@quinoal",
 };
 
+const STATEMENT =
+  "Agency work moves fast. Esvyra keeps every client, brief and result in the same *current*, so nothing drifts out of sight.";
+
 const METHOD = [
-  { letter: "E", word: "Engage", text: "Bring every client, brief and contact into one shared workspace." },
-  { letter: "S", word: "Strategize", text: "Plan campaigns with goals, budgets and owners agreed up front." },
-  { letter: "V", word: "Visualize", text: "See every campaign, deadline and task on one live board." },
-  { letter: "Y", word: "Yield", text: "Track spend against results so you know what each campaign returns." },
-  { letter: "R", word: "Report", text: "Send clients clear, branded progress reports in a couple of clicks." },
-  { letter: "A", word: "Automate", text: "Let reminders, hand-offs and recurring work run on their own." },
+  {
+    letter: "E",
+    word: "Engage",
+    text: "Bring every client, brief and contact into one shared workspace from day one.",
+    points: ["Client hub with contacts and files", "Briefs captured in one place", "Shared context for the whole team"],
+  },
+  {
+    letter: "S",
+    word: "Strategize",
+    text: "Plan campaigns with goals, budgets and owners agreed before work starts.",
+    points: ["Goals and budgets per campaign", "Clear owner for every deliverable", "Timelines everyone can see"],
+  },
+  {
+    letter: "V",
+    word: "Visualize",
+    text: "See every campaign, deadline and task on one live board.",
+    points: ["Board, list and timeline views", "Deadlines and blockers surfaced", "Workload across the team"],
+  },
+  {
+    letter: "Y",
+    word: "Yield",
+    text: "Track spend against results so you know what each campaign returns.",
+    points: ["Spend, reach and results", "Return per campaign and client", "Trends over time"],
+  },
+  {
+    letter: "R",
+    word: "Report",
+    text: "Send clients clear, branded progress reports in a couple of clicks.",
+    points: ["Branded reports from live data", "No copy and paste", "Client portal for sharing"],
+  },
+  {
+    letter: "A",
+    word: "Automate",
+    text: "Let reminders, hand-offs and recurring work run on their own.",
+    points: ["Recurring tasks and nudges", "Approvals that route themselves", "A record of everything that ran"],
+  },
 ];
 
 const FEATURES = [
-  { title: "Client hub", text: "Every client's contacts, files, campaigns and history in one place." },
-  { title: "Campaign planner", text: "Timelines, budgets and deliverables with a clear owner for each." },
-  { title: "Team tasks", text: "Assign work, set due dates and see who is overloaded before it hurts." },
-  { title: "Performance tracking", text: "Spend, reach and results per campaign, rolled up per client." },
-  { title: "Client reports", text: "Turn live data into a polished report without copy and paste." },
-  { title: "Workflow automation", text: "Recurring tasks, approvals and nudges that happen without you." },
+  { tag: "Clients", title: "Client hub", text: "Every client's contacts, files, campaigns and history in one place." },
+  { tag: "Campaigns", title: "Campaign planner", text: "Timelines, budgets and deliverables with a clear owner for each." },
+  { tag: "Team", title: "Team tasks", text: "Assign work, set due dates and see who is overloaded before it hurts." },
+  { tag: "Results", title: "Performance tracking", text: "Spend, reach and results per campaign, rolled up per client." },
+  { tag: "Reports", title: "Client reports", text: "Turn live data into a polished report without copy and paste." },
+  { tag: "Automation", title: "Workflow automation", text: "Recurring tasks, approvals and nudges that happen without you." },
 ];
 
-const STATS = [
-  { value: "6", label: "steps from brief to results" },
-  { value: "1", label: "workspace for every client" },
-  { value: "0", label: "spreadsheets to keep in sync" },
+const CAMPAIGNS = [
+  { name: "Spring launch", client: "Northwind", pct: 82 },
+  { name: "Rebrand rollout", client: "Lumen Co.", pct: 54 },
+  { name: "Holiday promo", client: "Atlas Foods", pct: 31 },
+  { name: "Creator series", client: "Harbor & Co.", pct: 67 },
 ];
 
-function HeroPreview() {
-  return (
-    <div className="preview" aria-hidden="true">
-      <div className="preview__bar">
-        <span /><span /><span />
-      </div>
-      <div className="preview__body">
-        <div className="preview__row preview__row--head">
-          <span>Campaign</span><span>Client</span><span>Progress</span>
-        </div>
-        {[
-          ["Spring launch", "Northwind", 82],
-          ["Rebrand rollout", "Lumen Co.", 54],
-          ["Holiday promo", "Atlas Foods", 31],
-        ].map(([name, client, pct]) => (
-          <div className="preview__row" key={name}>
-            <span className="preview__name">{name}</span>
-            <span className="preview__client">{client}</span>
-            <span className="preview__progress">
-              <span className="preview__fill" style={{ width: `${pct}%` }} />
-            </span>
-          </div>
-        ))}
-        <div className="preview__kpis">
-          <div><strong>12</strong><span>Active campaigns</span></div>
-          <div><strong>3.4×</strong><span>Average return</span></div>
-          <div><strong>98%</strong><span>On-time delivery</span></div>
-        </div>
-      </div>
-    </div>
-  );
+const STEP_MS = 5000;
+
+const prefersReducedMotion = () =>
+  typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// Adds .is-in to every [data-reveal] (and [data-reveal-group]) element once it scrolls into view.
+function useReveal(rootRef) {
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const targets = root.querySelectorAll("[data-reveal], [data-reveal-group]");
+    if (prefersReducedMotion()) {
+      targets.forEach((el) => el.classList.add("is-in"));
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-in");
+            observer.unobserve(entry.target);
+          }
+        }
+      },
+      { threshold: 0.18, rootMargin: "0px 0px -8% 0px" },
+    );
+    targets.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, [rootRef]);
 }
 
 // Gentle parallax on the hero photo, and the glowing bridge line once it scrolls into view.
@@ -76,7 +108,7 @@ function useHeroMotion() {
   const [bridgeVisible, setBridgeVisible] = useState(false);
 
   useEffect(() => {
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduce = prefersReducedMotion();
     let frame = 0;
     const onScroll = () => {
       if (reduce || !heroImg.current) return;
@@ -104,10 +136,301 @@ function useHeroMotion() {
   return { heroImg, bridge, bridgeVisible };
 }
 
-export default function Landing() {
-  const { heroImg, bridge, bridgeVisible } = useHeroMotion();
+// Counts from 0 to `to` once the element is visible.
+function CountUp({ to, decimals = 0, prefix = "", suffix = "" }) {
+  const ref = useRef(null);
+  const [value, setValue] = useState(prefersReducedMotion() ? to : 0);
+
+  useEffect(() => {
+    if (prefersReducedMotion()) return;
+    const el = ref.current;
+    let raf = 0;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      const start = performance.now();
+      const tick = (now) => {
+        const t = Math.min((now - start) / 1400, 1);
+        const eased = 1 - Math.pow(1 - t, 3);
+        setValue(to * eased);
+        if (t < 1) raf = requestAnimationFrame(tick);
+      };
+      raf = requestAnimationFrame(tick);
+    }, { threshold: 0.5 });
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(raf);
+    };
+  }, [to]);
+
   return (
-    <div className="landing">
+    <strong ref={ref}>
+      {prefix}
+      {value.toFixed(decimals)}
+      {suffix}
+    </strong>
+  );
+}
+
+function Statement() {
+  const words = STATEMENT.split(" ");
+  return (
+    <section className="statement" data-reveal-group>
+      <div className="container">
+        <p className="kicker">Why Esvyra</p>
+        <p className="statement__text">
+          {words.map((w, i) => {
+            const accent = w.startsWith("*");
+            return (
+              <span
+                key={i}
+                className={`statement__word${accent ? " statement__word--accent" : ""}`}
+                style={{ "--i": i }}
+              >
+                {w.replace(/\*/g, "")}
+              </span>
+            );
+          })}
+        </p>
+        <div className="statement__facts">
+          <div className="statement__fact" data-reveal style={{ "--d": 200 }}>
+            <strong>6</strong>
+            <span>steps from brief to results</span>
+          </div>
+          <div className="statement__fact" data-reveal style={{ "--d": 300 }}>
+            <strong>1</strong>
+            <span>workspace for every client</span>
+          </div>
+          <div className="statement__fact" data-reveal style={{ "--d": 400 }}>
+            <strong>0</strong>
+            <span>spreadsheets to keep in sync</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Method() {
+  const [active, setActive] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [inView, setInView] = useState(false);
+  const ref = useRef(null);
+  const reduce = prefersReducedMotion();
+  const step = METHOD[active];
+
+  // Only auto-play while the section is on screen.
+  useEffect(() => {
+    const observer = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { threshold: 0.3 });
+    if (ref.current) observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (paused || !inView || reduce) return;
+    const t = setTimeout(() => setActive((a) => (a + 1) % METHOD.length), STEP_MS);
+    return () => clearTimeout(t);
+  }, [active, paused, inView, reduce]);
+
+  return (
+    <section id="method" className="section">
+      <div className="container">
+        <header className="section__head">
+          <p className="kicker" data-reveal>The ESVYRA method</p>
+          <h2 className="section__title" data-reveal style={{ "--d": 80 }}>
+            Six steps. <em>One name.</em>
+          </h2>
+          <p className="section__lead" data-reveal style={{ "--d": 160 }}>
+            Every letter in Esvyra is a stage of the campaign lifecycle. The product is built around
+            moving work through each one.
+          </p>
+        </header>
+
+        <div
+          ref={ref}
+          className={`method${paused ? " is-paused" : ""}`}
+          style={{ "--step-ms": `${STEP_MS}ms` }}
+          onMouseEnter={() => setPaused(true)}
+          onMouseLeave={() => setPaused(false)}
+          onFocus={() => setPaused(true)}
+          onBlur={() => setPaused(false)}
+          data-reveal
+        >
+          <ol className="method__list" role="tablist" aria-label="ESVYRA method steps">
+            {METHOD.map((m, i) => (
+              <li key={m.letter} role="presentation">
+                <button
+                  type="button"
+                  role="tab"
+                  id={`method-tab-${i}`}
+                  aria-selected={i === active}
+                  aria-controls="method-panel"
+                  className={`method__tab${i === active ? " is-active" : ""}`}
+                  onClick={() => setActive(i)}
+                >
+                  <span className="method__tab-letter">{m.letter}</span>
+                  <span>{m.word}</span>
+                  {!reduce && <span className="method__progress" aria-hidden="true" />}
+                </button>
+              </li>
+            ))}
+          </ol>
+
+          <div
+            className="method__panel"
+            id="method-panel"
+            role="tabpanel"
+            aria-labelledby={`method-tab-${active}`}
+            aria-live="polite"
+          >
+            <span className="method__big" aria-hidden="true">{step.letter}</span>
+            <div key={active} className="method__swap">
+              <span className="method__step">
+                STEP {String(active + 1).padStart(2, "0")} / {String(METHOD.length).padStart(2, "0")}
+              </span>
+              <h3 className="method__word">{step.word}</h3>
+              <p className="method__text">{step.text}</p>
+              <ul className="method__points">
+                {step.points.map((p) => (
+                  <li key={p}>{p}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Showcase() {
+  return (
+    <section id="product" className="section section--alt">
+      <div className="container">
+        <header className="section__head">
+          <p className="kicker" data-reveal>Inside the workspace</p>
+          <h2 className="section__title" data-reveal style={{ "--d": 80 }}>
+            See what needs attention, <em>at a glance.</em>
+          </h2>
+        </header>
+
+        <div className="showcase" data-reveal-group data-reveal style={{ "--d": 120 }}>
+          <div className="showcase__bar">
+            <span className="showcase__dots" aria-hidden="true"><i /><i /><i /></span>
+            <span>Workspace overview</span>
+            <span className="showcase__badge">Illustrative</span>
+          </div>
+          <div className="showcase__body">
+            <div className="panel">
+              <h3 className="panel__title">Active campaigns</h3>
+              <div className="row row--head">
+                <span>Campaign</span>
+                <span className="row__client">Client</span>
+                <span>Progress</span>
+              </div>
+              {CAMPAIGNS.map((c, i) => (
+                <div className="row" key={c.name}>
+                  <span className="row__name">{c.name}</span>
+                  <span className="row__client">{c.client}</span>
+                  <span className="bar" aria-label={`${c.pct}% complete`}>
+                    <span className="bar__fill" style={{ "--w": `${c.pct}%`, "--d": 300 + i * 150 }} />
+                  </span>
+                </div>
+              ))}
+            </div>
+            <div className="kpis">
+              <div className="kpi">
+                <CountUp to={12} />
+                <span>Active campaigns</span>
+              </div>
+              <div className="kpi">
+                <CountUp to={3.4} decimals={1} suffix="×" />
+                <span>Average return on spend</span>
+              </div>
+              <div className="panel">
+                <h3 className="panel__title">Needs attention</h3>
+                <ul className="attention">
+                  <li><span>Approve Spring launch visuals</span><span className="chip">Today</span></li>
+                  <li><span>Holiday promo is over budget</span><span className="chip chip--rose">Budget</span></li>
+                  <li><span>Send Lumen Co. monthly report</span><span className="chip">Fri</span></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p className="showcase__note" data-reveal>Illustrative interface with sample data.</p>
+      </div>
+    </section>
+  );
+}
+
+function Features() {
+  const onMove = (e) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty("--mx", `${e.clientX - r.left}px`);
+    e.currentTarget.style.setProperty("--my", `${e.clientY - r.top}px`);
+  };
+  return (
+    <section id="features" className="section">
+      <div className="container">
+        <header className="section__head">
+          <p className="kicker" data-reveal>Features</p>
+          <h2 className="section__title" data-reveal style={{ "--d": 80 }}>
+            Everything a campaign needs, <em>nothing it doesn't.</em>
+          </h2>
+        </header>
+        <div className="features">
+          {FEATURES.map((f, i) => (
+            <article
+              key={f.title}
+              className="feature"
+              onMouseMove={onMove}
+              data-reveal
+              style={{ "--d": (i % 3) * 90 }}
+            >
+              <div className="feature__top">
+                <span className="feature__tag">{f.tag}</span>
+                <span className="feature__index">{String(i + 1).padStart(2, "0")}</span>
+              </div>
+              <h3 className="feature__title">{f.title}</h3>
+              <p className="feature__text">{f.text}</p>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Closing() {
+  return (
+    <section id="start" className="closing">
+      <div className="closing__sun" aria-hidden="true" />
+      <div className="container closing__inner">
+        <p className="kicker" data-reveal>Start today</p>
+        <h2 className="closing__title" data-reveal style={{ "--d": 80 }}>
+          Bring your clients and campaigns <em>together.</em>
+        </h2>
+        <p className="closing__lead" data-reveal style={{ "--d": 160 }}>
+          Set up your workspace in minutes. The Free plan needs no credit card.
+        </p>
+        <div className="hero__cta" data-reveal style={{ "--d": 240 }}>
+          <Link to="/signup" className="hero-btn hero-btn--solid">Create your workspace</Link>
+          <a href="#pricing" className="hero-btn">Compare plans</a>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export default function Landing() {
+  const root = useRef(null);
+  const { heroImg, bridge, bridgeVisible } = useHeroMotion();
+  useReveal(root);
+
+  return (
+    <div className="landing" ref={root}>
       <SiteNav />
 
       <section className="hero" aria-labelledby="hero-title">
@@ -157,67 +480,15 @@ export default function Landing() {
         <span className="bridge__label">Engage · Strategize · Visualize · Yield · Report · Automate</span>
       </div>
 
-      <section className="peek">
-        <div className="container">
-          <HeroPreview />
-        </div>
-      </section>
 
-      <section className="stats">
-        <div className="container stats__inner">
-          {STATS.map((s) => (
-            <div className="stat" key={s.label}>
-              <span className="stat__value">{s.value}</span>
-              <span className="stat__label">{s.label}</span>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section id="method" className="section">
-        <div className="container">
-          <p className="eyebrow eyebrow--dark">The ESVYRA method</p>
-          <h2 className="section__title">Six steps, one name.</h2>
-          <p className="section__lead">
-            Every letter in Esvyra is a stage of the campaign lifecycle. The product is built
-            around moving work through each one.
-          </p>
-          <ol className="method">
-            {METHOD.map((m) => (
-              <li className="method__item" key={m.letter}>
-                <span className="method__letter">{m.letter}</span>
-                <h3 className="method__word">{m.word}</h3>
-                <p className="method__text">{m.text}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
-
-      <section id="features" className="section section--alt">
-        <div className="container">
-          <p className="eyebrow eyebrow--dark">Features</p>
-          <h2 className="section__title">Everything a campaign needs.</h2>
-          <div className="features">
-            {FEATURES.map((f) => (
-              <article className="feature" key={f.title}>
-                <h3 className="feature__title">{f.title}</h3>
-                <p className="feature__text">{f.text}</p>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <Pricing />
-
-      <section id="start" className="cta">
-        <div className="container cta__inner">
-          <h2 className="cta__title">Bring your clients and campaigns together.</h2>
-          <p className="cta__lead">Set up your workspace in minutes. The Free plan needs no credit card.</p>
-          <Link to="/signup" className="btn btn--light btn--lg">Create your workspace</Link>
-        </div>
-      </section>
+      <Statement />
+      <Method />
+      <Showcase />
+      <Features />
+      <div data-reveal>
+        <Pricing />
+      </div>
+      <Closing />
 
       <SiteFooter />
     </div>
