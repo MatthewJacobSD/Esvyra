@@ -116,3 +116,54 @@
   .form--inline { grid-template-columns: 1fr; }
   .topbar__right .muted { display: none; }
 }
+
+/* Auth extras */
+.form--tight { margin-top: 1.25rem; gap: 0.9rem; }
+.button--google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  width: 100%;
+  margin-top: 1.5rem;
+  background: var(--color-surface);
+  border-color: var(--color-border);
+  color: var(--color-text);
+}
+.button--google:hover:not(:disabled) { background: var(--color-bg); }
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+  color: var(--color-muted);
+  font-size: 0.8rem;
+}
+.divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--color-border); }
+.field__row { display: flex; justify-content: space-between; align-items: baseline; }
+.field__link { font-size: 0.85rem; font-weight: 500; color: #4f46e5; }
+.field__password { position: relative; display: block; }
+.field__password input { width: 100%; padding-right: 4.5rem; }
+.field__toggle {
+  position: absolute;
+  top: 50%;
+  right: 0.4rem;
+  transform: translateY(-50%);
+  min-height: 34px;
+  padding: 0 0.7rem;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-muted);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.field__toggle:hover { color: var(--color-text); background: var(--color-bg); }
+.field__toggle:focus-visible { outline: 2px solid #7c3aed; }
+.field input[aria-invalid="true"] { border-color: var(--color-error); }
+.field__error { color: var(--color-error); font-weight: 500; }
+.field small { font-size: 0.8rem; font-weight: 400; }
+.form .linklike { justify-self: start; font-size: 0.9rem; }
+.auth__block { display: flex; align-items: center; justify-content: center; margin-top: 1rem; text-decoration: none; }
