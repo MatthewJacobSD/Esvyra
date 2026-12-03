@@ -1,6 +1,7 @@
 import { drive as driveApi } from "@googleapis/drive";
 import { OAuth2Client } from "google-auth-library";
 import { HttpError } from "./errors.js";
+import { appUrl } from "./appUrl.js";
 import { decrypt, hasSecretKey } from "./secrets.js";
 
 // Google Drive for team uploads. A CEO or Co-CEO connects their Google account
@@ -14,9 +15,13 @@ export function driveConfigured() {
   return Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET && hasSecretKey());
 }
 
+{
+  const missing = ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "DRIVE_TOKEN_KEY"].filter((k) => !process.env[k]);
+  if (missing.length) console.warn(`[drive] ${missing.join(", ")} not set; Google Drive uploads are off.`);
+}
+
 export function redirectUri() {
-  const app = process.env.APP_URL ?? "http://localhost:5173";
-  return process.env.GOOGLE_REDIRECT_URI ?? `${app.replace(/\/$/, "")}/api/drive/callback`;
+  return process.env.GOOGLE_REDIRECT_URI ?? `${appUrl()}/api/drive/callback`;
 }
 
 function oauth() {
