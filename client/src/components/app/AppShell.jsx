@@ -16,6 +16,13 @@ import "./app.css";
 const NAV = [
   { to: "/app", label: "Dashboard", icon: "dashboard" },
   { to: "/app/clients", label: "Clients", icon: "clients" },
+  { to: "/app/campaigns", label: "Campaigns", icon: "clients" },
+  { to: "/app/tasks", label: "Tasks", icon: "clients" },
+  { to: "/app/creators", label: "Creators", icon: "clients" },
+  { to: "/app/payouts", label: "Payouts", icon: "revenue" },
+  { to: "/app/organisations", label: "Organisations", icon: "team" },
+  { to: "/app/devices", label: "Devices", icon: "integrations" },
+  { to: "/app/chat", label: "Chat", icon: "team" },
   { to: "/app/automations", label: "Automations", icon: "automations" },
   { to: "/app/scheduler", label: "Post scheduler", icon: "calendar" },
   { to: "/app/revenue", label: "Revenue", icon: "revenue" },

@@ -5,12 +5,12 @@ import { requireMember, requireUser } from "../lib/auth.js";
 import { HttpError } from "../lib/errors.js";
 import { requirePermission } from "../lib/permissions.js";
 import { isSelfServe, lookupKey, stripe } from "../lib/stripe.js";
+import { appUrl } from "../lib/appUrl.js";
 
 export const billing = Router({ mergeParams: true });
 billing.use(requireUser, requireMember(), requirePermission("billing.manage"));
 
 const TRIAL_DAYS = 14;
-const appUrl = () => process.env.APP_URL ?? "http://localhost:5173";
 
 function requireStripe() {
   if (!stripe) throw new HttpError(500, "Billing is not configured");

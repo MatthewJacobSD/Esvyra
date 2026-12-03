@@ -251,6 +251,7 @@ function AutomationsView() {
             </div>
           </div>
           <div className="devices">
+            {devices.length === 0 && <p className="empty">No devices match this filter.</p>}
             {devices.map((d) => {
               const using = AUTOMATIONS.filter((a) => a.device === d.id);
               return (

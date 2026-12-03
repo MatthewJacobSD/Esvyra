@@ -156,6 +156,7 @@ export default function Dashboard() {
                 <span className={`chip${t.due === "Today" ? " chip--hot" : ""}`}>{t.due}</span>
               </li>
             ))}
+            {tasks.length === 0 && <p className="empty">No tasks right now.</p>}
           </ul>
         </section>
 

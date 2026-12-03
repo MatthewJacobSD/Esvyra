@@ -12,6 +12,27 @@ datasource db {
 
 // ---------- SaaS core: workspaces, members, plans ----------
 
+enum SocialPublisher {
+  DRY_RUN
+  METRICOOL
+  META
+}
+
+enum SocialPostStatus {
+  QUEUED
+  SCHEDULED
+  PUBLISHED
+  FAILED
+  SKIPPED
+}
+
+enum CampaignStatus {
+  DRAFT
+  ACTIVE
+  COMPLETED
+  ARCHIVED
+}
+
 // Must match the ids in shared/plans.js. ENTERPRISE is set by hand after a sales deal.
 enum Plan {
   FREE
@@ -69,11 +90,18 @@ model Workspace {
   createdAt            DateTime           @default(now())
   updatedAt            DateTime           @updatedAt
 
-  members     Membership[]
-  invites     Invite[]
-  submissions Submission[]
-  auditEvents AuditEvent[]
-  drive       DriveConnection?
+  members      Membership[]
+  invites      Invite[]
+  submissions  Submission[]
+  campaigns    Campaign[]
+  tasks        Task[]
+  creators     Creator[]
+  payouts      Payout[]
+  devices      Device[]
+  chatRooms    ChatRoom[]
+  auditEvents  AuditEvent[]
+  drive        DriveConnection?
+  socialBrands SocialBrand[]
 
   @@map("workspaces")
 }
@@ -90,6 +118,13 @@ model User {
   invitesSent      Invite[]          @relation("InvitedBy")
   submissions      Submission[]      @relation("SubmittedBy")
   reviews          Submission[]      @relation("ReviewedBy")
+  campaignsCreated Campaign[]        @relation("CampaignCreatedBy")
+  tasksAssigned    Task[]            @relation("TaskAssignee")
+  tasksCreated     Task[]            @relation("TaskCreatedBy")
+  chatMemberships  ChatRoomMember[]
+  chatMessages     ChatMessage[]
+  ownedOrganisations Organisation[] @relation("OrgOwner")
+  organisationMemberships OrganisationMember[]
   auditEvents      AuditEvent[]      @relation("AuditActor")
   driveConnections DriveConnection[]
 
@@ -148,12 +183,14 @@ model Submission {
   reviewedById  String?          @db.Uuid
   reviewedAt    DateTime?
   reviewNote    String?
+  campaignId    String?          @db.Uuid
   createdAt     DateTime         @default(now())
   updatedAt     DateTime         @updatedAt
 
   workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   submittedBy User?     @relation("SubmittedBy", fields: [submittedById], references: [id], onDelete: SetNull)
   reviewedBy  User?     @relation("ReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
+  campaign    Campaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
 
   @@index([workspaceId, status, createdAt])
   @@index([submittedById])
@@ -197,4 +234,238 @@ model AuditEvent {
   @@index([workspaceId, createdAt])
   @@index([actorId])
   @@map("audit_events")
+}
+
+model SocialBrand {
+  id             String           @id @default(uuid()) @db.Uuid
+  workspaceId    String           @db.Uuid
+  name           String
+  publisher      SocialPublisher  @default(DRY_RUN)
+  networks       String[]         @default(["facebook"])
+  driveFolderId  String?
+  postedFolderId String?
+  sheetId        String?
+  sheetRange     String           @default("A2:B")
+  metricoolBlogId String?
+  metaPageId     String?
+  cadence        Json
+  aiGenerated    Boolean          @default(false)
+  aiLabel        String           @default("Made with AI")
+  rampStartedOn  String?
+  paused         Boolean          @default(false)
+  lastSyncedAt   DateTime?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  workspace Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  posts     SocialPost[]
+
+  @@index([workspaceId])
+  @@map("social_brands")
+}
+
+model SocialPost {
+  id            String            @id @default(uuid()) @db.Uuid
+  brandId       String            @db.Uuid
+  driveFileId   String
+  fileName      String
+  mimeType      String
+  caption       String
+  status        SocialPostStatus  @default(QUEUED)
+  scheduledFor  DateTime?
+  publishedAt   DateTime?
+  externalId    String?
+  error         String?
+  attempts      Int               @default(0)
+  movedToPosted Boolean           @default(false)
+  views         Int?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  brand SocialBrand @relation(fields: [brandId], references: [id], onDelete: Cascade)
+
+  @@unique([brandId, driveFileId])
+  @@index([status, scheduledFor])
+  @@map("social_posts")
+}
+
+model Campaign {
+  id          String         @id @default(uuid()) @db.Uuid
+  workspaceId String         @db.Uuid
+  name        String
+  brief       String         @default("")
+  clientName  String         @default("")
+  budget      Float          @default(0)
+  startDate   DateTime?
+  endDate     DateTime?
+  status      CampaignStatus @default(DRAFT)
+  createdById String?        @db.Uuid
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  workspace   Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdBy   User?         @relation("CampaignCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  submissions Submission[]
+  tasks       Task[]
+
+  @@index([workspaceId, status])
+  @@map("campaigns")
+}
+
+model Task {
+  id            String    @id @default(uuid()) @db.Uuid
+  workspaceId   String    @db.Uuid
+  campaignId    String?   @db.Uuid
+  title         String
+  description   String    @default("")
+  blockedReason String    @default("")
+  assignedTo    String?   @db.Uuid
+  dueDate       DateTime?
+  priority      String    @default("medium")
+  status        String    @default("pending")
+  createdById   String?   @db.Uuid
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  workspace  Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  campaign   Campaign?  @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  assignee   User?      @relation("TaskAssignee", fields: [assignedTo], references: [id], onDelete: SetNull)
+  createdBy  User?      @relation("TaskCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId, status])
+  @@map("tasks")
+}
+
+model Creator {
+  id           String   @id @default(uuid()) @db.Uuid
+  workspaceId  String   @db.Uuid
+  name         String
+  platform     String
+  handle       String
+  email        String   @default("")
+  revenueShare Float    @default(0.7)
+  status       String   @default("active")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  payouts   Payout[]
+
+  @@index([workspaceId])
+  @@map("creators")
+}
+
+model Payout {
+  id          String   @id @default(uuid()) @db.Uuid
+  workspaceId String?  @db.Uuid
+  creatorId   String?  @db.Uuid
+  amount      Float
+  currency    String   @default("usd")
+  description String   @default("")
+  status      String   @default("pending")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  workspace Workspace? @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  creator   Creator?   @relation(fields: [creatorId], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId])
+  @@map("payouts")
+}
+
+model Device {
+  id          String   @id @default(uuid()) @db.Uuid
+  workspaceId String   @db.Uuid
+  name        String
+  platform    String
+  serial      String   @default("")
+  status      String   @default("offline")
+  lastSeenAt  DateTime?
+  deviceToken String   @default("")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId])
+  @@map("devices")
+}
+
+model ChatRoom {
+  id          String   @id @default(uuid()) @db.Uuid
+  workspaceId String   @db.Uuid
+  name        String
+  kind        String   @default("group")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  workspace Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  members   ChatRoomMember[]
+  messages  ChatMessage[]
+
+  @@index([workspaceId])
+  @@map("chat_rooms")
+}
+
+model ChatRoomMember {
+  id        String   @id @default(uuid()) @db.Uuid
+  roomId    String   @db.Uuid
+  userId    String   @db.Uuid
+  role      String   @default("member")
+  createdAt DateTime @default(now())
+
+  room ChatRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([roomId, userId])
+  @@index([userId])
+  @@map("chat_room_members")
+}
+
+model ChatMessage {
+  id        String   @id @default(uuid()) @db.Uuid
+  roomId    String   @db.Uuid
+  senderId  String?  @db.Uuid
+  body      String
+  createdAt DateTime @default(now())
+
+  room   ChatRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  sender User?    @relation(fields: [senderId], references: [id], onDelete: SetNull)
+
+  @@index([roomId, createdAt])
+  @@map("chat_messages")
+}
+
+model Organisation {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  slug      String   @unique
+  parentId  String?  @db.Uuid
+  ownerId   String?  @db.Uuid
+  isRoot    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  parent   Organisation?          @relation("OrgParent", fields: [parentId], references: [id], onDelete: SetNull)
+  children Organisation[]         @relation("OrgParent")
+  owner    User?                  @relation("OrgOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  members  OrganisationMember[]
+
+  @@index([parentId])
+  @@map("organisations")
+}
+
+model OrganisationMember {
+  id        String   @id @default(uuid()) @db.Uuid
+  orgId     String   @db.Uuid
+  userId    String   @db.Uuid
+  role      String   @default("member")
+  createdAt DateTime @default(now())
+
+  org  Organisation @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  user User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([orgId, userId])
+  @@index([userId])
+  @@map("organisation_members")
 }
