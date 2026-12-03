@@ -97,6 +97,7 @@ model Workspace {
   tasks        Task[]
   creators     Creator[]
   payouts      Payout[]
+  devices      Device[]
   auditEvents  AuditEvent[]
   drive        DriveConnection?
   socialBrands SocialBrand[]
@@ -367,6 +368,24 @@ model Payout {
 
   @@index([workspaceId])
   @@map("payouts")
+}
+
+model Device {
+  id          String   @id @default(uuid()) @db.Uuid
+  workspaceId String   @db.Uuid
+  name        String
+  platform    String
+  serial      String   @default("")
+  status      String   @default("offline")
+  lastSeenAt  DateTime?
+  deviceToken String   @default("")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId])
+  @@map("devices")
 }
 
 model Organisation {

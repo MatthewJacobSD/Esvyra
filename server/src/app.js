@@ -17,6 +17,7 @@ import { tasks } from "./routes/tasks.js";
 import { creators } from "./routes/creators.js";
 import { payouts } from "./routes/payouts.js";
 import { organisations } from "./routes/organisations.js";
+import { devices } from "./routes/devices.js";
 
 // The built React app. Present after `npm run build`; absent in local dev,
 // where Vite serves the client on its own port.
@@ -62,6 +63,7 @@ export function createApp() {
   app.use("/api/workspaces/:workspaceId/tasks", tasks);
   app.use("/api/workspaces/:workspaceId/creators", creators);
   app.use("/api/workspaces/:workspaceId/payouts", payouts);
+  app.use("/api/workspaces/:workspaceId/devices", devices);
   app.use("/api/workspaces/:workspaceId/scheduler", scheduler);
   app.use("/api/workspaces/:workspaceId", team);
   app.use("/api/scheduler/media", schedulerMedia);
