@@ -43,6 +43,17 @@ npm run db:generate   # regenerate the client
 npm run db:studio     # browse data
 ```
 
+## Profile photos and covers (Supabase Storage)
+
+Avatars and cover banners upload straight from the browser to Supabase Storage
+with the signed-in user's token. Run `supabase/storage.sql` once in the Supabase
+SQL editor. It creates the public `profile-media` bucket (images up to 8 MB),
+where each person can only write to their own `<user id>/` folder.
+
+The chosen photo and cover are saved on the Supabase user as
+`user_metadata.esvyra_avatar_url`, `esvyra_banner_url` and `esvyra_banner_preset`,
+separate from Google's `avatar_url` so a Google sign-in never overwrites them.
+
 ## Accounts and billing
 
 - **Sign-up / log-in**: Supabase Auth in the browser: Google, or email + password with confirmation, resend and password reset. The API verifies the access token on every request and creates a matching `users` row.

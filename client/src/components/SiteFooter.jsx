@@ -25,9 +25,9 @@ export default function SiteFooter({ compact = false }) {
               <div className="footer__col">
                 <h2 className="footer__heading">Product</h2>
                 <ul>
-                  <li><a className="ulink" href={section("method")}>Method</a></li>
-                  <li><a className="ulink" href={section("demo")}>Live demo</a></li>
-                  <li><a className="ulink" href={section("features")}>Features</a></li>
+                  <li><a className="ulink" href={section("method")}>How it works</a></li>
+                  <li><a className="ulink" href={section("demo")}>Demo</a></li>
+                  <li><a className="ulink" href={section("product")}>Product</a></li>
                   <li><a className="ulink" href={section("pricing")}>Pricing</a></li>
                 </ul>
               </div>

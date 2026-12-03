@@ -5,9 +5,9 @@ import { LogoMark } from "./brand/Logo.jsx";
 import "./site.css";
 
 const SECTIONS = [
-  { id: "method", label: "Method" },
   { id: "demo", label: "Demo" },
-  { id: "features", label: "Features" },
+  { id: "product", label: "Product" },
+  { id: "method", label: "How it works" },
   { id: "pricing", label: "Pricing" },
 ];
 
@@ -65,7 +65,7 @@ export default function SiteNav() {
   ) : (
     <>
       <Link to="/login" className="ulink" onClick={close}>Log in</Link>
-      <Link to="/signup" className="nav__cta" onClick={close}>Get started</Link>
+      <Link to="/signup" className="nav__cta" onClick={close}>Start free</Link>
     </>
   );
 

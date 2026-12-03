@@ -16,6 +16,8 @@ const Scheduler = lazy(() => import("./pages/app/Scheduler.jsx"));
 const Revenue = lazy(() => import("./pages/app/Revenue.jsx"));
 const Workspace = lazy(() => import("./pages/app/Workspace.jsx"));
 const Profile = lazy(() => import("./pages/app/Profile.jsx"));
+const Team = lazy(() => import("./pages/app/Team.jsx"));
+const Submissions = lazy(() => import("./pages/app/Submissions.jsx"));
 
 const ROUTES = {
   "/": Landing,
@@ -30,6 +32,8 @@ const ROUTES = {
   "/app/automations": Automations,
   "/app/scheduler": Scheduler,
   "/app/revenue": Revenue,
+  "/app/team": Team,
+  "/app/submissions": Submissions,
   "/app/workspace": Workspace,
   "/app/profile": Profile,
 };

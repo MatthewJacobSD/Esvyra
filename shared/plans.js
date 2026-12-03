@@ -76,7 +76,7 @@ export const PLANS = [
       "Single sign-on (SAML) and user provisioning",
       "Multiple workspaces under one account",
       "Dedicated success manager and onboarding",
-      "99.9% uptime SLA",
+      "Uptime SLA written into your contract",
       "Custom integrations and data residency",
       "Custom contract and invoice billing",
       "Unlimited storage",

@@ -32,10 +32,24 @@ enum BillingInterval {
   YEARLY
 }
 
+// Must match shared/roles.js. Highest first; each role manages only those below it.
 enum Role {
-  OWNER
-  ADMIN
+  CEO
+  CO_CEO
+  MANAGER
+  MENTOR
   MEMBER
+}
+
+enum SubmissionKind {
+  PHOTO
+  VIDEO
+}
+
+enum SubmissionStatus {
+  PENDING
+  APPROVED
+  REJECTED
 }
 
 // A paying customer: one agency or team. Plan limits apply per workspace.
@@ -55,8 +69,11 @@ model Workspace {
   createdAt            DateTime           @default(now())
   updatedAt            DateTime           @updatedAt
 
-  members      Membership[]
-  socialBrands SocialBrand[]
+  members     Membership[]
+  invites     Invite[]
+  submissions Submission[]
+  auditEvents AuditEvent[]
+  drive       DriveConnection?
 
   @@map("workspaces")
 }
@@ -69,7 +86,12 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  memberships Membership[]
+  memberships      Membership[]
+  invitesSent      Invite[]          @relation("InvitedBy")
+  submissions      Submission[]      @relation("SubmittedBy")
+  reviews          Submission[]      @relation("ReviewedBy")
+  auditEvents      AuditEvent[]      @relation("AuditActor")
+  driveConnections DriveConnection[]
 
   @@map("users")
 }
@@ -90,79 +112,89 @@ model Membership {
   @@map("memberships")
 }
 
-// ---------- Post scheduler ----------
-// A brand is one set of pages a workspace runs openly (e.g. a client's Facebook
-// Page and Instagram account). Media comes from a Drive folder, captions from a
-// Sheet, and posts go out on a ramp-up cadence through Metricool or Meta.
+// Someone invited by email who hasn't signed in yet. Turned into a Membership
+// the first time a user with this email loads /api/me.
+model Invite {
+  id          String   @id @default(uuid()) @db.Uuid
+  workspaceId String   @db.Uuid
+  email       String
+  role        Role     @default(MEMBER)
+  invitedById String?  @db.Uuid
+  createdAt   DateTime @default(now())
 
-enum SocialPublisher {
-  DRY_RUN // records what would be posted, sends nothing
-  METRICOOL
-  META
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  invitedBy User?     @relation("InvitedBy", fields: [invitedById], references: [id], onDelete: SetNull)
+
+  @@unique([workspaceId, email])
+  @@index([email])
+  @@map("invites")
 }
 
-enum SocialPostStatus {
-  QUEUED // in the Drive folder with a caption, not given a time yet
-  SCHEDULED // has a time; handed to Metricool, or waiting for the worker (Meta)
-  PUBLISHED
-  FAILED
-  SKIPPED // removed from the queue by a person
-}
-
-model SocialBrand {
-  id              String          @id @default(uuid()) @db.Uuid
-  workspaceId     String          @db.Uuid
-  name            String
-  publisher       SocialPublisher @default(DRY_RUN)
-  // Networks to post to, e.g. ["facebook", "instagram"].
-  networks        String[]        @default(["facebook"])
-  driveFolderId   String?
-  postedFolderId  String?
-  sheetId         String?
-  // A1 range with file names in column A and captions in column B.
-  sheetRange      String          @default("A2:B")
-  metricoolBlogId String?
-  metaPageId      String?
-  // DEFAULT_CADENCE in shared/scheduler.js describes the shape.
-  cadence         Json
-  // When on, every caption carries an "#AIgenerated" label.
-  aiGenerated     Boolean         @default(false)
-  aiLabel         String          @default("Made with AI")
-  rampStartedOn   String? // "YYYY-MM-DD" in the cadence time zone
-  paused          Boolean         @default(false)
-  lastSyncedAt    DateTime?
-  createdAt       DateTime        @default(now())
-  updatedAt       DateTime        @updatedAt
-
-  workspace Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  posts     SocialPost[]
-
-  @@index([workspaceId])
-  @@map("social_brands")
-}
-
-model SocialPost {
+// A photo or video uploaded for the team's Google Drive. The file lives in
+// Drive from the start: in the "Pending review" folder until approved, then
+// moved into the workspace folder. Rejected files are trashed in Drive.
+model Submission {
   id            String           @id @default(uuid()) @db.Uuid
-  brandId       String           @db.Uuid
-  driveFileId   String
+  workspaceId   String           @db.Uuid
+  submittedById String?          @db.Uuid
+  title         String
+  note          String?
+  kind          SubmissionKind
   fileName      String
   mimeType      String
-  caption       String
-  status        SocialPostStatus @default(QUEUED)
-  scheduledFor  DateTime?
-  publishedAt   DateTime?
-  // Id at Metricool or Meta, once handed over.
-  externalId    String?
-  error         String?
-  attempts      Int              @default(0)
-  movedToPosted Boolean          @default(false)
-  views         Int?
+  sizeBytes     BigInt
+  driveFileId   String?
+  status        SubmissionStatus @default(PENDING)
+  reviewedById  String?          @db.Uuid
+  reviewedAt    DateTime?
+  reviewNote    String?
   createdAt     DateTime         @default(now())
   updatedAt     DateTime         @updatedAt
 
-  brand SocialBrand @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  submittedBy User?     @relation("SubmittedBy", fields: [submittedById], references: [id], onDelete: SetNull)
+  reviewedBy  User?     @relation("ReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
 
-  @@unique([brandId, driveFileId])
-  @@index([status, scheduledFor])
-  @@map("social_posts")
+  @@index([workspaceId, status, createdAt])
+  @@index([submittedById])
+  @@index([reviewedById])
+  @@map("submissions")
+}
+
+// The Google account a CEO or Co-CEO connected for uploads. One per workspace.
+// refreshToken is encrypted with DRIVE_TOKEN_KEY (AES-256-GCM).
+model DriveConnection {
+  workspaceId     String   @id @db.Uuid
+  connectedById   String?  @db.Uuid
+  googleEmail     String
+  refreshToken    String
+  folderId        String
+  pendingFolderId String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  connectedBy User?     @relation(fields: [connectedById], references: [id], onDelete: SetNull)
+
+  @@index([connectedById])
+  @@map("drive_connections")
+}
+
+// Who did what: role changes, invites, removals, reviews. Shown to Managers and above.
+model AuditEvent {
+  id           String   @id @default(uuid()) @db.Uuid
+  workspaceId  String   @db.Uuid
+  actorId      String?  @db.Uuid
+  action       String
+  targetUserId String?  @db.Uuid
+  targetLabel  String?
+  detail       Json?
+  createdAt    DateTime @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  actor     User?     @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId, createdAt])
+  @@index([actorId])
+  @@map("audit_events")
 }

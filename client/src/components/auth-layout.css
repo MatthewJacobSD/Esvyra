@@ -3,7 +3,22 @@
   min-height: 100vh;
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-  background: #fbf9fd;
+  --auth-bg: #fbf9fd;
+  --doodle-plum: #8a3a8c;
+  --doodle-rose: #e0607e;
+  --doodle-gold: #d99a3e;
+  --doodle-lilac: #8a72d6;
+  --doodle-opacity: 0.42;
+  background: var(--auth-bg);
+  transition: background-color 0.4s ease;
+}
+[data-theme="dark"] .auth-split {
+  --auth-bg: #0f0b22;
+  --doodle-plum: #c49bff;
+  --doodle-rose: #f29ab6;
+  --doodle-gold: #ffd39a;
+  --doodle-lilac: #9fb4ff;
+  --doodle-opacity: 0.5;
 }
 
 /* ---------- Art panel ---------- */
@@ -88,12 +103,16 @@
   min-height: 100vh;
   padding: 2rem clamp(1.25rem, 5vw, 4rem);
 }
-.auth-split__top { display: flex; justify-content: flex-end; align-items: center; }
-.auth-split__brand--mobile { display: none; color: #110c27; }
+.auth-split__main { position: relative; isolation: isolate; overflow: hidden; }
+.auth-split__top { position: relative; z-index: 1; display: flex; justify-content: flex-end; align-items: center; }
+.auth-split__tools { display: flex; align-items: center; gap: 1rem; }
+.auth-split__brand--mobile { display: none; color: var(--color-text); }
 .auth-split__home { color: var(--color-muted); font-size: 0.9rem; font-weight: 500; text-decoration: none; }
 .auth-split__home:hover { color: var(--color-text); }
 
 .auth-split__form {
+  position: relative;
+  z-index: 1;
   flex: 1;
   display: grid;
   place-content: center;
@@ -120,13 +139,23 @@
   transform: translateY(-1px);
   box-shadow: 0 14px 28px -12px rgba(196, 90, 138, 0.75);
 }
-.auth-split__form .field input { background: #fff; }
+.auth-split__form .field input { background: var(--color-surface); }
+[data-theme="dark"] .auth-split__form .field input { background: var(--color-elevated); }
+[data-theme="dark"] .auth-split__form .button--primary {
+  background: #f2c98f;
+  color: #1a1230;
+  box-shadow: none;
+}
+[data-theme="dark"] .auth-split__form .button--primary:not(:disabled):hover { background: #f6d6a8; box-shadow: none; }
 .auth-split__form .field input:focus-visible,
 .auth-split__form .button:focus-visible { outline-color: #c45a8a; }
 .auth-split__form .auth__switch a,
 .auth-split__form .field__link,
 .auth-split__form .linklike { color: #a33a7c; }
-.auth-split__legal { margin: 0; text-align: center; font-size: 0.8rem; color: var(--color-muted); }
+[data-theme="dark"] .auth-split__form .auth__switch a,
+[data-theme="dark"] .auth-split__form .field__link,
+[data-theme="dark"] .auth-split__form .linklike { color: #ffd39a; }
+.auth-split__legal { position: relative; z-index: 1; margin: 0; text-align: center; font-size: 0.8rem; color: var(--color-muted); }
 
 @keyframes auth-rise {
   from { opacity: 0; transform: translateY(14px); }
@@ -157,6 +186,119 @@
 .dunes__layer--front { animation-duration: 20s; }
 @keyframes dune-drift { to { transform: translateX(-18px); } }
 
+/* ---------- Day cycle: sunset → night → sunrise → day → sunset ---------- */
+/* One 40s loop. Every layer shares the timeline so the scene stays in sync. */
+.cycle { animation: 40s ease-in-out infinite; }
+.cycle--night, .cycle--dawn, .cycle--dune-dawn, .cycle--dune-night { opacity: 0; }
+.cycle--dune-dawn { mix-blend-mode: soft-light; }
+.cycle--dune-night { mix-blend-mode: multiply; }
+.cycle--sun { transform-box: view-box; animation-name: cycle-sun; }
+.cycle--night { animation-name: cycle-night; }
+.cycle--dune-night { animation-name: cycle-dune-night; }
+.cycle--dawn { animation-name: cycle-dawn; }
+.cycle--dune-dawn { animation-name: cycle-dune-dawn; }
+.cycle--stars { animation-name: cycle-stars; }
+
+@keyframes cycle-sun {
+  0%, 6% { transform: translateY(0); }            /* sunset, resting on the dunes */
+  24%, 34% { transform: translateY(120px); }       /* below the horizon */
+  56%, 70% { transform: translateY(-150px); }      /* risen */
+  94%, 100% { transform: translateY(0); }          /* setting again */
+}
+@keyframes cycle-night {
+  0%, 8% { opacity: 0; }
+  26%, 34% { opacity: 0.55; }
+  48%, 100% { opacity: 0; }
+}
+@keyframes cycle-dune-night {
+  0%, 8% { opacity: 0; }
+  26%, 34% { opacity: 0.55; }
+  48%, 100% { opacity: 0; }
+}
+@keyframes cycle-dawn {
+  0%, 32% { opacity: 0; }
+  52%, 72% { opacity: 1; }
+  92%, 100% { opacity: 0; }
+}
+@keyframes cycle-dune-dawn {
+  0%, 34% { opacity: 0; }
+  54%, 72% { opacity: 0.75; }
+  92%, 100% { opacity: 0; }
+}
+@keyframes cycle-stars {
+  0% { opacity: 0.75; }
+  26%, 34% { opacity: 1; }
+  50%, 76% { opacity: 0; }
+  100% { opacity: 0.75; }
+}
+
+/* Small label that names the moment of the cycle. */
+.auth-split__phase {
+  position: absolute;
+  top: 2.4rem;
+  right: 2.5rem;
+  margin: 0;
+  display: grid;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(251, 246, 241, 0.75);
+}
+.phase {
+  grid-area: 1 / 1;
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  opacity: 0;
+  animation: 40s ease-in-out infinite;
+}
+.phase::before { content: ""; width: 1.6rem; height: 1px; background: currentColor; opacity: 0.6; }
+.phase--dusk { animation-name: phase-dusk; }
+.phase--night { animation-name: phase-night; }
+.phase--dawn { animation-name: phase-dawn; }
+@keyframes phase-dusk { 0%, 12% { opacity: 1; } 18%, 86% { opacity: 0; } 92%, 100% { opacity: 1; } }
+@keyframes phase-night { 0%, 16% { opacity: 0; } 22%, 38% { opacity: 1; } 44%, 100% { opacity: 0; } }
+@keyframes phase-dawn { 0%, 42% { opacity: 0; } 48%, 80% { opacity: 1; } 86%, 100% { opacity: 0; } }
+
+/* ---------- Doodles on the form side ---------- */
+.doodles { position: absolute; inset: 0; z-index: 0; pointer-events: none; --mx: 0; --my: 0; }
+.doodle {
+  position: absolute;
+  opacity: var(--doodle-opacity);
+  transform: translate(calc(var(--mx) * var(--depth) * -1px), calc(var(--my) * var(--depth) * -1px));
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), color 0.4s ease;
+}
+.doodle svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  animation: doodle-float 7s ease-in-out infinite alternate;
+  animation-delay: calc(var(--i) * -0.9s);
+}
+.doodle path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: doodle-draw 1.4s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+  animation-delay: calc(0.25s + var(--i) * 0.12s + var(--j) * 0.25s);
+}
+.doodle--plum { color: var(--doodle-plum); }
+.doodle--rose { color: var(--doodle-rose); }
+.doodle--gold { color: var(--doodle-gold); }
+.doodle--lilac { color: var(--doodle-lilac); }
+@keyframes doodle-draw { to { stroke-dashoffset: 0; } }
+@keyframes doodle-float {
+  from { transform: translateY(-4px) rotate(-3deg); }
+  to { transform: translateY(5px) rotate(3deg); }
+}
+/* On narrower form columns keep doodles to the edges and quieter. */
+@media (max-width: 1200px) {
+  .doodle--squiggle, .doodle--spiral, .doodle--birds { display: none; }
+  .auth-split { --doodle-opacity: 0.3; }
+}
+
 /* ---------- Small screens: art becomes a banner ---------- */
 @media (max-width: 900px) {
   .auth-split { grid-template-columns: 1fr; }
@@ -172,8 +314,16 @@
   .auth-split__lead { display: none; }
   .auth-split__main { min-height: 0; padding-top: 1rem; }
   .auth-split__form { padding: 1.5rem 0; place-content: start center; }
+  .auth-split__phase { top: 1.4rem; right: 1.25rem; }
+  /* Only a couple of doodles on phones, tucked into the bottom corners. */
+  .doodle:not(.doodle--cactus, .doodle--chart) { display: none; }
+  .doodle { width: 44px !important; height: 44px !important; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .star--twinkle, .dunes__sun, .dunes__veil, .dunes__layer, .auth-split__form .auth__card { animation: none; }
+  .star--twinkle, .dunes__sun, .dunes__veil, .dunes__layer, .auth-split__form .auth__card,
+  .cycle, .doodle svg { animation: none; }
+  .phase { animation: none; }
+  .phase--dusk { opacity: 1; }
+  .doodle path { animation: none; stroke-dashoffset: 0; }
 }
