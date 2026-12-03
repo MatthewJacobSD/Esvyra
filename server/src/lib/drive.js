@@ -1,7 +1,7 @@
 import { drive as driveApi } from "@googleapis/drive";
 import { OAuth2Client } from "google-auth-library";
 import { HttpError } from "./errors.js";
-import { appUrl } from "./appUrl.js";
+import { MOCK_TOKEN, mockDrive } from "./mockDrive.js";
 import { decrypt, hasSecretKey } from "./secrets.js";
 
 // Google Drive for team uploads. A CEO or Co-CEO connects their Google account
@@ -15,10 +15,14 @@ export function driveConfigured() {
   return Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET && hasSecretKey());
 }
 
-{
-  const missing = ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "DRIVE_TOKEN_KEY"].filter((k) => !process.env[k]);
-  if (missing.length) console.warn(`[drive] ${missing.join(", ")} not set; Google Drive uploads are off.`);
+// With no Google credentials the server uses a mock Drive on its own disk, so
+// the upload and review flow can be tried before Google is set up.
+// DRIVE_MOCK=off turns that off.
+export function driveMockMode() {
+  return !driveConfigured() && process.env.DRIVE_MOCK !== "off";
 }
+
+export const isMockConnection = (connection) => connection?.refreshToken === MOCK_TOKEN;
 
 export function redirectUri() {
   return process.env.GOOGLE_REDIRECT_URI ?? `${appUrl()}/api/drive/callback`;
@@ -66,10 +70,12 @@ export function driveWithToken(refreshToken) {
 
 export function driveFor(connection) {
   if (!connection) throw new HttpError(409, "Google Drive isn't connected for this workspace yet");
+  if (isMockConnection(connection)) return mockDrive();
   return driveWithToken(decrypt(connection.refreshToken));
 }
 
 export async function revoke(refreshTokenEncrypted) {
+  if (refreshTokenEncrypted === MOCK_TOKEN || !driveConfigured()) return;
   try {
     await oauth().revokeToken(decrypt(refreshTokenEncrypted));
   } catch {
@@ -133,5 +139,6 @@ export async function streamFile(drive, fileId, range) {
 }
 
 export function folderUrl(id) {
+  if (String(id).startsWith("mock_")) return null;
   return `https://drive.google.com/drive/folders/${id}`;
 }

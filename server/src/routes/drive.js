@@ -7,12 +7,15 @@ import {
   createFolders,
   driveConfigured,
   driveError,
+  driveMockMode,
+  isMockConnection,
   driveWithToken,
   exchangeCode,
   folderUrl,
   revoke,
 } from "../lib/drive.js";
 import { audit, requirePermission } from "../lib/permissions.js";
+import { MOCK_EMAIL, MOCK_TOKEN, mockDrive } from "../lib/mockDrive.js";
 import { encrypt, sign, verify } from "../lib/secrets.js";
 import { appUrl } from "../lib/appUrl.js";
 
@@ -28,8 +31,10 @@ workspaceDrive.get("/", async (req, res) => {
   });
   const manager = can(req.membership.role, "drive.manage");
   res.json({
-    configured: driveConfigured(),
+    configured: driveConfigured() || driveMockMode(),
+    mockMode: driveMockMode(),
     connected: Boolean(c),
+    mock: isMockConnection(c),
     canManage: manager,
     // Only people who can manage Drive see which account and folder it uses.
     ...(c && manager
@@ -44,7 +49,19 @@ workspaceDrive.get("/", async (req, res) => {
   });
 });
 
-workspaceDrive.post("/connect", requirePermission("drive.manage"), (req, res) => {
+workspaceDrive.post("/connect", requirePermission("drive.manage"), async (req, res) => {
+  if (driveMockMode()) {
+    // No Google credentials: connect the mock Drive straight away, no OAuth.
+    const folders = await createFolders(mockDrive(), req.workspace.name);
+    const data = { connectedById: req.user.id, googleEmail: MOCK_EMAIL, refreshToken: MOCK_TOKEN, ...folders };
+    await prisma.driveConnection.upsert({
+      where: { workspaceId: req.workspace.id },
+      create: { workspaceId: req.workspace.id, ...data },
+      update: data,
+    });
+    await audit(null, req, "drive.connected", { targetLabel: MOCK_EMAIL });
+    return res.json({ connected: true, mock: true });
+  }
   const state = sign("drive-connect", { w: req.workspace.id, u: req.user.id }, 10 * 60);
   res.json({ url: authUrl(state, req.user.email) });
 });
