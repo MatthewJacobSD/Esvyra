@@ -7,6 +7,7 @@ import { installEffects } from "./components/feedback/effects.js";
 import "./index.css";
 import "./components/brand/brand.css";
 import "./components/feedback/feedback.css";
+import "./styles/themes.css";
 
 installEffects();
 

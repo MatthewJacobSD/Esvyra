@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { navigate } from "../../lib/router.jsx";
+import { getTheme, setTheme } from "../../lib/theme.js";
 import { toast } from "./toast.js";
 import "./feedback.css";
 
@@ -11,6 +12,8 @@ const COMMANDS = [
   { group: "Go to", label: "Revenue", hint: "G R", run: () => navigate("/app/revenue") },
   { group: "Go to", label: "Workspace & billing", hint: "G W", run: () => navigate("/app/workspace") },
   { group: "Go to", label: "Profile", hint: "G P", run: () => navigate("/app/profile") },
+  { group: "Go to", label: "Media library", run: () => navigate("/app/media") },
+  { group: "Quick actions", label: "Switch light / dark theme", run: () => setTheme(getTheme() === "dark" ? "light" : "dark") },
   { group: "Quick actions", label: "New client", run: () => toast.info("New client", { body: "Client creation arrives with real data. This is a preview." }) },
   { group: "Quick actions", label: "Run an automation (dry run)", run: () => toast.promise(new Promise((r) => setTimeout(r, 1400)), { loading: "Dry run in progress…", success: "Dry run passed all six stages" }) },
   { group: "Quick actions", label: "Send weekly reports now", run: () => toast.success("Reports queued", { body: "6 clients will receive them within a minute." }) },
