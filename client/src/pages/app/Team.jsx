@@ -383,7 +383,10 @@ export default function Team() {
                   {!query && data.invites.map((inv) => <InviteRow key={inv.id} inv={inv} me={me} workspaceId={workspace.id} onChanged={load} />)}
                 </tbody>
               </table>
-              {!rows.length && <p className="empty">No one matches “{query}”.</p>}
+              {rows.length === 0 && !query && data.invites.length === 0 && (
+                <p className="empty">No one on the team yet. Invite your first teammate above.</p>
+              )}
+              {rows.length === 0 && query && <p className="empty">No one matches “{query}”.</p>}
             </div>
           )}
         </section>

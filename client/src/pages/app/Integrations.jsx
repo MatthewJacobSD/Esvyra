@@ -38,6 +38,7 @@ export default function Integrations() {
           {KINDS.map((k) => <button key={k} type="button" className={kind === k ? "is-active" : ""} aria-pressed={kind === k} onClick={() => setKind(k)}>{k}</button>)}
         </div>
       </div>
+      {shown.length === 0 && <div className="box empty">No integrations match this filter.</div>}
       <div className="integ-grid">
         {shown.map((it, i) => (
           <article key={it.id} className={`box integ rise${it.connected ? " is-on" : ""}`} style={{ "--i": i }}>
