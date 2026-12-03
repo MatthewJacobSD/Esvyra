@@ -96,6 +96,7 @@ model Workspace {
   campaigns    Campaign[]
   tasks        Task[]
   creators     Creator[]
+  payouts      Payout[]
   auditEvents  AuditEvent[]
   drive        DriveConnection?
   socialBrands SocialBrand[]
@@ -342,7 +343,26 @@ model Creator {
   updatedAt    DateTime @updatedAt
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  payouts   Payout[]
 
   @@index([workspaceId])
   @@map("creators")
+}
+
+model Payout {
+  id          String   @id @default(uuid()) @db.Uuid
+  workspaceId String?  @db.Uuid
+  creatorId   String?  @db.Uuid
+  amount      Float
+  currency    String   @default("usd")
+  description String   @default("")
+  status      String   @default("pending")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  workspace Workspace? @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  creator   Creator?   @relation(fields: [creatorId], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId])
+  @@map("payouts")
 }
