@@ -59,3 +59,6 @@ h1, h2, h3 {
 .tabular, .plan__amount, .plan-tile__price, .stat__value, .preview__kpis strong {
   font-variant-numeric: tabular-nums;
 }
+
+/* Boot screen while a lazy page loads */
+.boot { min-height: 100vh; display: grid; place-items: center; background: #110c27; }

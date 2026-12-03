@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "../lib/router.jsx";
 import { useSession } from "../lib/useSession.js";
+import { LogoMark } from "./brand/Logo.jsx";
 import "./site.css";
 
 const SECTIONS = [
   { id: "method", label: "Method" },
+  { id: "demo", label: "Demo" },
   { id: "features", label: "Features" },
   { id: "pricing", label: "Pricing" },
 ];
@@ -16,6 +18,7 @@ export default function SiteNav() {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const onLanding = pathname === "/";
+  const overlay = true; // every public page opens on a dark hero
 
   // Over the landing photo the bar starts transparent and firms up on scroll.
   useEffect(() => {
@@ -68,12 +71,12 @@ export default function SiteNav() {
 
   return (
     <header
-      className={`nav${open ? " is-open" : ""}${onLanding ? " nav--overlay" : ""}${scrolled ? " is-scrolled" : ""}`}
+      className={`nav${open ? " is-open" : ""}${overlay ? " nav--overlay" : ""}${scrolled ? " is-scrolled" : ""}`}
     >
       <div className="container">
         <div className="nav__inner">
           <Link to="/" className="nav__brand" onClick={close}>
-            <span className="nav__logo">E</span> Esvyra
+            <LogoMark size={30} /> Esvyra
           </Link>
           <nav className="nav__links" aria-label="Main">
             {SECTIONS.map((s) => (
@@ -86,7 +89,7 @@ export default function SiteNav() {
                 {s.label}
               </a>
             ))}
-            <a href="mailto:sales@esvyra.com" className="ulink">Contact</a>
+            <Link to="/about" className={`ulink${pathname === "/about" ? " is-active" : ""}`}>About</Link>
           </nav>
           <div className="nav__actions">{actions}</div>
           <button
@@ -106,7 +109,7 @@ export default function SiteNav() {
               {s.label}
             </a>
           ))}
-          <a href="mailto:sales@esvyra.com" onClick={close}>Contact</a>
+          <Link to="/about" onClick={close}>About</Link>
           <div className="nav__panel-actions">{actions}</div>
         </nav>
       </div>

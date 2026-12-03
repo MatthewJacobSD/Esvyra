@@ -62,8 +62,8 @@ billing.post("/checkout", async (req, res) => {
       ...(firstSubscription ? { trial_period_days: TRIAL_DAYS } : {}),
     },
     allow_promotion_codes: true,
-    success_url: `${appUrl()}/app?checkout=success`,
-    cancel_url: `${appUrl()}/app?checkout=canceled`,
+    success_url: `${appUrl()}/app/workspace?checkout=success`,
+    cancel_url: `${appUrl()}/app/workspace?checkout=canceled`,
   });
 
   res.json({ url: session.url });
@@ -75,7 +75,7 @@ billing.post("/portal", async (req, res) => {
   if (!req.workspace.stripeCustomerId) throw new HttpError(409, "No billing account yet");
   const session = await s.billingPortal.sessions.create({
     customer: req.workspace.stripeCustomerId,
-    return_url: `${appUrl()}/app`,
+    return_url: `${appUrl()}/app/workspace`,
   });
   res.json({ url: session.url });
 });

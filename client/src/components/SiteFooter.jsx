@@ -26,6 +26,7 @@ export default function SiteFooter({ compact = false }) {
                 <h2 className="footer__heading">Product</h2>
                 <ul>
                   <li><a className="ulink" href={section("method")}>Method</a></li>
+                  <li><a className="ulink" href={section("demo")}>Live demo</a></li>
                   <li><a className="ulink" href={section("features")}>Features</a></li>
                   <li><a className="ulink" href={section("pricing")}>Pricing</a></li>
                 </ul>
@@ -49,6 +50,7 @@ export default function SiteFooter({ compact = false }) {
               <div className="footer__col">
                 <h2 className="footer__heading">Company</h2>
                 <ul>
+                  <li><Link className="ulink" to="/about">About</Link></li>
                   <li><a className="ulink" href={SALES_CONTACT_URL}>Sales</a></li>
                   <li><a className="ulink" href="mailto:support@esvyra.com">Support</a></li>
                 </ul>

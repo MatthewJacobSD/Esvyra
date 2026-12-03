@@ -1,20 +1,44 @@
+import { lazy, Suspense } from "react";
+import { PageLoader } from "./components/brand/Loader.jsx";
 import { useLocation } from "./lib/router.jsx";
 import AuthPage from "./pages/AuthPage.jsx";
-import Automations from "./pages/Automations.jsx";
-import Dashboard from "./pages/Dashboard.jsx";
 import Landing from "./pages/Landing.jsx";
-import Profile from "./pages/Profile.jsx";
 import ResetPassword from "./pages/ResetPassword.jsx";
+
+// App and secondary pages load on demand, behind the animated loader.
+const About = lazy(() => import("./pages/About.jsx"));
+const NotFound = lazy(() => import("./pages/NotFound.jsx"));
+const Dashboard = lazy(() => import("./pages/app/Dashboard.jsx"));
+const Clients = lazy(() => import("./pages/app/Clients.jsx"));
+const Integrations = lazy(() => import("./pages/app/Integrations.jsx"));
+const Automations = lazy(() => import("./pages/app/Automations.jsx"));
+const Revenue = lazy(() => import("./pages/app/Revenue.jsx"));
+const Workspace = lazy(() => import("./pages/app/Workspace.jsx"));
+const Profile = lazy(() => import("./pages/app/Profile.jsx"));
+
+const ROUTES = {
+  "/": Landing,
+  "/about": About,
+  "/login": () => <AuthPage mode="login" />,
+  "/signup": () => <AuthPage mode="signup" />,
+  "/forgot-password": () => <AuthPage mode="forgot" />,
+  "/reset-password": ResetPassword,
+  "/app": Dashboard,
+  "/app/clients": Clients,
+  "/app/integrations": Integrations,
+  "/app/automations": Automations,
+  "/app/revenue": Revenue,
+  "/app/workspace": Workspace,
+  "/app/profile": Profile,
+};
 
 export default function App() {
   const { pathname } = useLocation();
-
-  if (pathname === "/login") return <AuthPage mode="login" />;
-  if (pathname === "/signup") return <AuthPage mode="signup" />;
-  if (pathname === "/forgot-password") return <AuthPage mode="forgot" />;
-  if (pathname === "/reset-password") return <ResetPassword />;
-  if (pathname === "/app/profile") return <Profile />;
-  if (pathname === "/app/automations") return <Automations />;
-  if (pathname.startsWith("/app")) return <Dashboard />;
-  return <Landing />;
+  const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+  const Page = ROUTES[path] ?? NotFound;
+  return (
+    <Suspense fallback={<div className="boot"><PageLoader /></div>}>
+      <Page />
+    </Suspense>
+  );
 }
