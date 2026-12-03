@@ -3,8 +3,7 @@ import { friendlyAuthError, readRedirectError } from "../lib/authErrors.js";
 import { Link, navigate } from "../lib/router.jsx";
 import { supabase } from "../lib/supabase.js";
 import { useSession } from "../lib/useSession.js";
-import SiteFooter from "../components/SiteFooter.jsx";
-import SiteNav from "../components/SiteNav.jsx";
+import AuthLayout from "../components/AuthLayout.jsx";
 import "./App.css";
 
 // Reached from the reset email. supabase-js turns the link's code into a session.
@@ -33,9 +32,7 @@ export default function ResetPassword() {
   }
 
   return (
-    <div className="page">
-      <SiteNav />
-      <main className="auth">
+    <AuthLayout variant="reset">
       <div className="card auth__card">
         <h1 className="card__title">Choose a new password</h1>
         {session === undefined && <p className="muted">Checking your link…</p>}
@@ -69,8 +66,6 @@ export default function ResetPassword() {
           </form>
         )}
       </div>
-      </main>
-      <SiteFooter />
-    </div>
+      </AuthLayout>
   );
 }
