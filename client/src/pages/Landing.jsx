@@ -75,21 +75,23 @@ const STEP_MS = 5000;
 const prefersReducedMotion = () =>
   typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-// Adds .is-in to every [data-reveal] (and [data-reveal-group]) element once it scrolls into view.
+// Sets data-in on every [data-reveal] (and [data-reveal-group]) element once it scrolls into view.
 function useReveal(rootRef) {
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
     const targets = root.querySelectorAll("[data-reveal], [data-reveal-group]");
     if (prefersReducedMotion()) {
-      targets.forEach((el) => el.classList.add("is-in"));
+      targets.forEach((el) => el.setAttribute("data-in", ""));
       return;
     }
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
-            entry.target.classList.add("is-in");
+            // An attribute, not a class: React rewrites className on re-render and
+            // would drop it, hiding the element again (e.g. the method stepper on hover).
+            entry.target.setAttribute("data-in", "");
             observer.unobserve(entry.target);
           }
         }
@@ -215,6 +217,8 @@ function Statement() {
 function Method() {
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
+  // Once someone picks a step, it stays put: no more auto-advance.
+  const [picked, setPicked] = useState(false);
   const [inView, setInView] = useState(false);
   const ref = useRef(null);
   const reduce = prefersReducedMotion();
@@ -228,10 +232,26 @@ function Method() {
   }, []);
 
   useEffect(() => {
-    if (paused || !inView || reduce) return;
+    if (picked || paused || !inView || reduce) return;
     const t = setTimeout(() => setActive((a) => (a + 1) % METHOD.length), STEP_MS);
     return () => clearTimeout(t);
-  }, [active, paused, inView, reduce]);
+  }, [active, picked, paused, inView, reduce]);
+
+  const pick = (i) => {
+    setPicked(true);
+    setActive(i);
+  };
+
+  // Arrow keys move between steps, as in any tablist.
+  const onTabKey = (e) => {
+    const n = METHOD.length;
+    const next = { ArrowDown: active + 1, ArrowRight: active + 1, ArrowUp: active - 1, ArrowLeft: active - 1, Home: 0, End: n - 1 }[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    const i = (next + n) % n;
+    pick(i);
+    document.getElementById(`method-tab-${i}`)?.focus();
+  };
 
   return (
     <section id="method" className="section">
@@ -249,7 +269,7 @@ function Method() {
 
         <div
           ref={ref}
-          className={`method${paused ? " is-paused" : ""}`}
+          className={`method${paused ? " is-paused" : ""}${picked ? " is-picked" : ""}`}
           style={{ "--step-ms": `${STEP_MS}ms` }}
           onMouseEnter={() => setPaused(true)}
           onMouseLeave={() => setPaused(false)}
@@ -267,11 +287,13 @@ function Method() {
                   aria-selected={i === active}
                   aria-controls="method-panel"
                   className={`method__tab${i === active ? " is-active" : ""}`}
-                  onClick={() => setActive(i)}
+                  tabIndex={i === active ? 0 : -1}
+                  onClick={() => pick(i)}
+                  onKeyDown={onTabKey}
                 >
                   <span className="method__tab-letter">{m.letter}</span>
                   <span>{m.word}</span>
-                  {!reduce && <span className="method__progress" aria-hidden="true" />}
+                  {!reduce && !picked && <span className="method__progress" aria-hidden="true" />}
                 </button>
               </li>
             ))}
