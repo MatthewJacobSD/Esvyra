@@ -16,6 +16,7 @@ const P = {
   arrowDown: "M7 10l5 5 5-5",
   check: "M5 12.5l4.2 4.2L19 7",
   external: "M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5",
+  calendar: "M7 3v3M17 3v3M4 9h16M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1M8 13h2M14 13h2M8 17h2",
   home: "M3 11l9-7 9 7M5 10v10h14V10",
 };
 

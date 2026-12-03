@@ -15,6 +15,7 @@ const NAV = [
   { to: "/app/clients", label: "Clients", icon: "clients" },
   { to: "/app/integrations", label: "Integrations", icon: "integrations" },
   { to: "/app/automations", label: "Automations", icon: "automations", badge: "2" },
+  { to: "/app/scheduler", label: "Post scheduler", icon: "calendar" },
   { to: "/app/revenue", label: "Revenue", icon: "revenue" },
 ];
 const NAV_BOTTOM = [

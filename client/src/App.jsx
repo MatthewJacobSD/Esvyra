@@ -12,6 +12,7 @@ const Dashboard = lazy(() => import("./pages/app/Dashboard.jsx"));
 const Clients = lazy(() => import("./pages/app/Clients.jsx"));
 const Integrations = lazy(() => import("./pages/app/Integrations.jsx"));
 const Automations = lazy(() => import("./pages/app/Automations.jsx"));
+const Scheduler = lazy(() => import("./pages/app/Scheduler.jsx"));
 const Revenue = lazy(() => import("./pages/app/Revenue.jsx"));
 const Workspace = lazy(() => import("./pages/app/Workspace.jsx"));
 const Profile = lazy(() => import("./pages/app/Profile.jsx"));
@@ -27,6 +28,7 @@ const ROUTES = {
   "/app/clients": Clients,
   "/app/integrations": Integrations,
   "/app/automations": Automations,
+  "/app/scheduler": Scheduler,
   "/app/revenue": Revenue,
   "/app/workspace": Workspace,
   "/app/profile": Profile,

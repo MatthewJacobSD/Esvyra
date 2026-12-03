@@ -8,6 +8,7 @@ const COMMANDS = [
   { group: "Go to", label: "Clients", hint: "G C", run: () => navigate("/app/clients") },
   { group: "Go to", label: "Integrations", hint: "G I", run: () => navigate("/app/integrations") },
   { group: "Go to", label: "Automations", hint: "G A", run: () => navigate("/app/automations") },
+  { group: "Go to", label: "Post scheduler", run: () => navigate("/app/scheduler") },
   { group: "Go to", label: "Revenue", hint: "G R", run: () => navigate("/app/revenue") },
   { group: "Go to", label: "Workspace & billing", hint: "G W", run: () => navigate("/app/workspace") },
   { group: "Go to", label: "Profile", hint: "G P", run: () => navigate("/app/profile") },

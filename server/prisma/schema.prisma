@@ -55,7 +55,8 @@ model Workspace {
   createdAt            DateTime           @default(now())
   updatedAt            DateTime           @updatedAt
 
-  members Membership[]
+  members      Membership[]
+  socialBrands SocialBrand[]
 
   @@map("workspaces")
 }
@@ -87,4 +88,81 @@ model Membership {
   @@unique([workspaceId, userId])
   @@index([userId])
   @@map("memberships")
+}
+
+// ---------- Post scheduler ----------
+// A brand is one set of pages a workspace runs openly (e.g. a client's Facebook
+// Page and Instagram account). Media comes from a Drive folder, captions from a
+// Sheet, and posts go out on a ramp-up cadence through Metricool or Meta.
+
+enum SocialPublisher {
+  DRY_RUN // records what would be posted, sends nothing
+  METRICOOL
+  META
+}
+
+enum SocialPostStatus {
+  QUEUED // in the Drive folder with a caption, not given a time yet
+  SCHEDULED // has a time; handed to Metricool, or waiting for the worker (Meta)
+  PUBLISHED
+  FAILED
+  SKIPPED // removed from the queue by a person
+}
+
+model SocialBrand {
+  id              String          @id @default(uuid()) @db.Uuid
+  workspaceId     String          @db.Uuid
+  name            String
+  publisher       SocialPublisher @default(DRY_RUN)
+  // Networks to post to, e.g. ["facebook", "instagram"].
+  networks        String[]        @default(["facebook"])
+  driveFolderId   String?
+  postedFolderId  String?
+  sheetId         String?
+  // A1 range with file names in column A and captions in column B.
+  sheetRange      String          @default("A2:B")
+  metricoolBlogId String?
+  metaPageId      String?
+  // DEFAULT_CADENCE in shared/scheduler.js describes the shape.
+  cadence         Json
+  // When on, every caption carries an "#AIgenerated" label.
+  aiGenerated     Boolean         @default(false)
+  aiLabel         String          @default("Made with AI")
+  rampStartedOn   String? // "YYYY-MM-DD" in the cadence time zone
+  paused          Boolean         @default(false)
+  lastSyncedAt    DateTime?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  workspace Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  posts     SocialPost[]
+
+  @@index([workspaceId])
+  @@map("social_brands")
+}
+
+model SocialPost {
+  id            String           @id @default(uuid()) @db.Uuid
+  brandId       String           @db.Uuid
+  driveFileId   String
+  fileName      String
+  mimeType      String
+  caption       String
+  status        SocialPostStatus @default(QUEUED)
+  scheduledFor  DateTime?
+  publishedAt   DateTime?
+  // Id at Metricool or Meta, once handed over.
+  externalId    String?
+  error         String?
+  attempts      Int              @default(0)
+  movedToPosted Boolean          @default(false)
+  views         Int?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  brand SocialBrand @relation(fields: [brandId], references: [id], onDelete: Cascade)
+
+  @@unique([brandId, driveFileId])
+  @@index([status, scheduledFor])
+  @@map("social_posts")
 }

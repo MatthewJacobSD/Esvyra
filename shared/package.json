@@ -3,6 +3,10 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./plans": "./plans.js"
+    "./plans": "./plans.js",
+    "./scheduler": "./scheduler.js"
+  },
+  "scripts": {
+    "test": "node --test"
   }
 }
