@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { PLANS, isContactSales, priceFor } from "@esvyra/shared/plans";
 import { api } from "../lib/api.js";
 import AppHeader from "../components/AppHeader.jsx";
+import SiteFooter from "../components/SiteFooter.jsx";
 import { navigate } from "../lib/router.jsx";
 import { useSession } from "../lib/useSession.js";
 import "./App.css";
@@ -224,6 +225,7 @@ export default function Dashboard() {
           </>
         )}
       </main>
+      <SiteFooter compact />
     </div>
   );
 }

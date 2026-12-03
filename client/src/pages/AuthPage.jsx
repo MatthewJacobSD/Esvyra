@@ -3,6 +3,8 @@ import { friendlyAuthError, readRedirectError } from "../lib/authErrors.js";
 import { Link, navigate } from "../lib/router.jsx";
 import { supabase, supabaseConfigured } from "../lib/supabase.js";
 import { useSession } from "../lib/useSession.js";
+import SiteFooter from "../components/SiteFooter.jsx";
+import SiteNav from "../components/SiteNav.jsx";
 import "./App.css";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -164,10 +166,9 @@ export default function AuthPage({ mode }) {
   }
 
   return (
-    <main className="auth">
-      <Link to="/" className="brand">
-        <span className="brand__logo">E</span> Esvyra
-      </Link>
+    <div className="page">
+      <SiteNav />
+      <main className="auth">
       <div className="card auth__card">
         <h1 className="card__title">{copy.title}</h1>
         <p className="muted">{copy.lead}</p>
@@ -286,6 +287,8 @@ export default function AuthPage({ mode }) {
           )}
         </p>
       </div>
-    </main>
+      </main>
+      <SiteFooter />
+    </div>
   );
 }

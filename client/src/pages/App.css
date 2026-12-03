@@ -222,3 +222,9 @@
   .brand--small { font-size: 0; gap: 0; }
   .profile-head { flex-direction: column; align-items: flex-start; }
 }
+
+/* Page layout: nav, content, footer at the bottom */
+.page, .shell { min-height: 100vh; display: flex; flex-direction: column; }
+.page > main, .shell > main { flex: 1; }
+.page .auth { min-height: auto; padding: 4rem 1rem; }
+.shell .dash { width: 100%; margin: 2rem auto 3rem; }

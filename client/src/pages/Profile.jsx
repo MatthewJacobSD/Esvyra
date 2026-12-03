@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import AppHeader from "../components/AppHeader.jsx";
+import SiteFooter from "../components/SiteFooter.jsx";
 import Avatar from "../components/Avatar.jsx";
 import { api } from "../lib/api.js";
 import { friendlyAuthError } from "../lib/authErrors.js";
@@ -186,6 +187,7 @@ export default function Profile() {
           </>
         )}
       </main>
+      <SiteFooter compact />
     </div>
   );
 }

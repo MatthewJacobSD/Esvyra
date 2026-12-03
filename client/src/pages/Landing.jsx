@@ -1,5 +1,7 @@
 import "./Landing.css";
 import { Link } from "../lib/router.jsx";
+import SiteFooter from "../components/SiteFooter.jsx";
+import SiteNav from "../components/SiteNav.jsx";
 import Pricing from "./Pricing.jsx";
 
 const METHOD = [
@@ -62,22 +64,7 @@ function HeroPreview() {
 export default function Landing() {
   return (
     <div className="landing">
-      <header className="nav">
-        <div className="container nav__inner">
-          <a href="#" className="nav__brand">
-            <span className="nav__logo">E</span> Esvyra
-          </a>
-          <nav className="nav__links">
-            <a href="#method">Method</a>
-            <a href="#features">Features</a>
-            <a href="#pricing">Pricing</a>
-          </nav>
-          <div className="nav__actions">
-            <Link to="/login" className="btn btn--ghost">Log in</Link>
-            <Link to="/signup" className="btn btn--primary">Get started</Link>
-          </div>
-        </div>
-      </header>
+      <SiteNav />
 
       <section className="hero">
         <div className="container hero__inner">
@@ -155,16 +142,7 @@ export default function Landing() {
         </div>
       </section>
 
-      <footer className="footer">
-        <div className="container footer__inner">
-          <span>© {new Date().getFullYear()} Esvyra</span>
-          <nav className="footer__links">
-            <a href="#">Privacy</a>
-            <a href="#">Terms</a>
-            <a href="#">Contact</a>
-          </nav>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }
