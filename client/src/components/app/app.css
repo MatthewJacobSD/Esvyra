@@ -191,11 +191,21 @@
 
 .tone { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.1rem 0.45rem; border-radius: var(--r-sm); border: 1px solid currentColor; font-size: 0.7rem; font-weight: 600; white-space: nowrap; }
 .tone::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.tone--live { color: var(--ok); border-color: rgba(134, 211, 165, 0.35); background: rgba(134, 211, 165, 0.08); }
+.tone--live::before { animation: livePulse 1.6s ease-in-out infinite; }
+.tone--inactive { color: var(--muted); border-color: var(--line-2); background: rgba(244, 239, 233, 0.04); }
+.tone--danger { color: var(--bad); border-color: rgba(238, 143, 143, 0.35); background: rgba(238, 143, 143, 0.06); }
+.tone--warning { color: var(--warn); border-color: rgba(232, 189, 114, 0.35); background: rgba(232, 189, 114, 0.06); }
+.tone--info { color: var(--info); border-color: rgba(157, 187, 232, 0.35); background: rgba(157, 187, 232, 0.06); }
 .tone--ok { color: var(--ok); border-color: rgba(134, 211, 165, 0.35); }
 .tone--warn { color: var(--warn); border-color: rgba(232, 189, 114, 0.35); }
 .tone--bad { color: var(--bad); border-color: rgba(238, 143, 143, 0.35); }
-.tone--info { color: var(--info); border-color: rgba(157, 187, 232, 0.35); }
 .tone--muted { color: var(--muted); border-color: var(--line-2); }
+
+@keyframes livePulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(1.35); }
+}
 .chip { display: inline-flex; padding: 0.1rem 0.45rem; border-radius: var(--r-sm); font-size: 0.7rem; font-weight: 600; background: var(--gold-soft); color: var(--gold); }
 
 /* Role tags: one hue per rung, highest warmest. */

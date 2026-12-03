@@ -97,7 +97,7 @@ export default function Devices() {
                     <td><strong>{d.name}</strong></td>
                     <td>{d.platform}</td>
                     <td className="mono-id">{d.serial || "—"}</td>
-                    <td>{d.status}</td>
+                    <td><span className={`tone tone--${d.status === "online" ? "live" : d.status === "busy" ? "warning" : "inactive"}`}>{d.status}</span></td>
                     <td className="mono-id">{d.lastSeenAt ? new Date(d.lastSeenAt).toLocaleString() : "—"}</td>
                     <td className="num">
                       <button type="button" className="btn-q" onClick={() => heartbeat(d)}>Heartbeat</button>

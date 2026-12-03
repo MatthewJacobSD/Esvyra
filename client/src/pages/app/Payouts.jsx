@@ -110,7 +110,7 @@ export default function Payouts() {
                   <tr key={p.id}>
                     <td>{p.creator || "—"}</td>
                     <td className="num">{p.amount.toLocaleString()} {p.currency.toUpperCase()}</td>
-                    <td>{p.status}</td>
+                    <td><span className={`tone tone--${p.status === "paid" ? "live" : p.status === "pending" ? "warning" : "inactive"}`}>{p.status}</span></td>
                     <td>{p.description || "—"}</td>
                     <td className="mono-id">{new Date(p.createdAt).toLocaleDateString()}</td>
                     <td className="num"><button type="button" className="btn-q" onClick={() => remove(p)}>Delete</button></td>

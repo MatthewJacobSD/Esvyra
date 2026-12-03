@@ -102,7 +102,7 @@ export default function Creators() {
                     <td className="mono-id">{c.handle}</td>
                     <td>{c.email || "—"}</td>
                     <td className="num">{Math.round(c.revenueShare * 100)}%</td>
-                    <td>{c.status}</td>
+                    <td><span className={`tone tone--${c.status === "active" ? "live" : c.status === "paused" ? "warning" : "inactive"}`}>{c.status}</span></td>
                     <td className="num"><button type="button" className="btn-q" onClick={() => remove(c)}>Remove</button></td>
                   </tr>
                 ))}
