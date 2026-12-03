@@ -32,10 +32,24 @@ enum BillingInterval {
   YEARLY
 }
 
+// Must match shared/roles.js. Highest first; each role manages only those below it.
 enum Role {
-  OWNER
-  ADMIN
+  CEO
+  CO_CEO
+  MANAGER
+  MENTOR
   MEMBER
+}
+
+enum SubmissionKind {
+  PHOTO
+  VIDEO
+}
+
+enum SubmissionStatus {
+  PENDING
+  APPROVED
+  REJECTED
 }
 
 // A paying customer: one agency or team. Plan limits apply per workspace.
@@ -55,7 +69,11 @@ model Workspace {
   createdAt            DateTime           @default(now())
   updatedAt            DateTime           @updatedAt
 
-  members Membership[]
+  members     Membership[]
+  invites     Invite[]
+  submissions Submission[]
+  auditEvents AuditEvent[]
+  drive       DriveConnection?
 
   @@map("workspaces")
 }
@@ -68,7 +86,12 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  memberships Membership[]
+  memberships      Membership[]
+  invitesSent      Invite[]          @relation("InvitedBy")
+  submissions      Submission[]      @relation("SubmittedBy")
+  reviews          Submission[]      @relation("ReviewedBy")
+  auditEvents      AuditEvent[]      @relation("AuditActor")
+  driveConnections DriveConnection[]
 
   @@map("users")
 }
@@ -87,4 +110,91 @@ model Membership {
   @@unique([workspaceId, userId])
   @@index([userId])
   @@map("memberships")
+}
+
+// Someone invited by email who hasn't signed in yet. Turned into a Membership
+// the first time a user with this email loads /api/me.
+model Invite {
+  id          String   @id @default(uuid()) @db.Uuid
+  workspaceId String   @db.Uuid
+  email       String
+  role        Role     @default(MEMBER)
+  invitedById String?  @db.Uuid
+  createdAt   DateTime @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  invitedBy User?     @relation("InvitedBy", fields: [invitedById], references: [id], onDelete: SetNull)
+
+  @@unique([workspaceId, email])
+  @@index([email])
+  @@map("invites")
+}
+
+// A photo or video uploaded for the team's Google Drive. The file lives in
+// Drive from the start: in the "Pending review" folder until approved, then
+// moved into the workspace folder. Rejected files are trashed in Drive.
+model Submission {
+  id            String           @id @default(uuid()) @db.Uuid
+  workspaceId   String           @db.Uuid
+  submittedById String?          @db.Uuid
+  title         String
+  note          String?
+  kind          SubmissionKind
+  fileName      String
+  mimeType      String
+  sizeBytes     BigInt
+  driveFileId   String?
+  status        SubmissionStatus @default(PENDING)
+  reviewedById  String?          @db.Uuid
+  reviewedAt    DateTime?
+  reviewNote    String?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  submittedBy User?     @relation("SubmittedBy", fields: [submittedById], references: [id], onDelete: SetNull)
+  reviewedBy  User?     @relation("ReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId, status, createdAt])
+  @@index([submittedById])
+  @@index([reviewedById])
+  @@map("submissions")
+}
+
+// The Google account a CEO or Co-CEO connected for uploads. One per workspace.
+// refreshToken is encrypted with DRIVE_TOKEN_KEY (AES-256-GCM).
+model DriveConnection {
+  workspaceId     String   @id @db.Uuid
+  connectedById   String?  @db.Uuid
+  googleEmail     String
+  refreshToken    String
+  folderId        String
+  pendingFolderId String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  connectedBy User?     @relation(fields: [connectedById], references: [id], onDelete: SetNull)
+
+  @@index([connectedById])
+  @@map("drive_connections")
+}
+
+// Who did what: role changes, invites, removals, reviews. Shown to Managers and above.
+model AuditEvent {
+  id           String   @id @default(uuid()) @db.Uuid
+  workspaceId  String   @db.Uuid
+  actorId      String?  @db.Uuid
+  action       String
+  targetUserId String?  @db.Uuid
+  targetLabel  String?
+  detail       Json?
+  createdAt    DateTime @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  actor     User?     @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId, createdAt])
+  @@index([actorId])
+  @@map("audit_events")
 }

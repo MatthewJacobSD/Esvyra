@@ -32,3 +32,37 @@ export async function api(path, { method = "GET", body } = {}) {
   }
   return payload;
 }
+
+// Large uploads can skip the web host's proxy and go straight to the API server.
+// Set VITE_API_ORIGIN (for example https://esvyra.onrender.com) where a proxy limits body size.
+const UPLOAD_ORIGIN = (import.meta.env.VITE_API_ORIGIN ?? "").replace(/\/$/, "");
+
+// Sends multipart form data with upload progress (fetch can't report it).
+// Returns { promise, abort }.
+export function upload(path, formData, onProgress) {
+  const xhr = new XMLHttpRequest();
+  const promise = (async () => {
+    const { data } = (await supabase?.auth.getSession()) ?? { data: {} };
+    const token = data?.session?.access_token;
+    return new Promise((resolve, reject) => {
+      xhr.open("POST", `${UPLOAD_ORIGIN}/api${path}`);
+      if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+      xhr.upload.onprogress = (e) => e.lengthComputable && onProgress?.(e.loaded / e.total);
+      xhr.onload = () => {
+        let payload = {};
+        try {
+          payload = JSON.parse(xhr.responseText);
+        } catch {
+          // non-JSON error page from a proxy
+        }
+        if (xhr.status >= 200 && xhr.status < 300) resolve(payload);
+        else if (xhr.status === 413 && !payload.error) reject(new Error("That file is too large to upload here."));
+        else reject(new Error(payload.error ?? `Upload failed (${xhr.status}). Please try again.`));
+      };
+      xhr.onerror = () => reject(new Error("The upload was interrupted. Check your connection and try again."));
+      xhr.onabort = () => reject(Object.assign(new Error("Upload cancelled"), { aborted: true }));
+      xhr.send(formData);
+    });
+  })();
+  return { promise, abort: () => xhr.abort() };
+}

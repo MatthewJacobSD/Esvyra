@@ -124,11 +124,11 @@ export default function LandingDemo() {
     <section id="demo" className="section">
       <div className="container">
         <header className="section__head">
-          <p className="kicker" data-reveal>Try it here</p>
-          <h2 className="section__title" data-reveal style={{ "--d": 80 }}>Take Esvyra <em>for a spin.</em></h2>
-          <p className="section__lead" data-reveal style={{ "--d": 160 }}>A working slice of the product with sample data. Nothing you do here is saved.</p>
+          <p className="kicker">Product in action</p>
+          <h2 className="section__title">Move work across the board, run an automation, build a report</h2>
+          <p className="section__lead">A working slice of the app with sample data. Nothing you do here is saved.</p>
         </header>
-        <div className="demo" data-reveal style={{ "--d": 200 }}>
+        <div className="demo">
           <div className="demo__chrome" aria-hidden="true"><span /><span /><span /><em>app.esvyra.com</em></div>
           <div className="demo__body">
             <nav className="demo__nav" role="tablist" aria-label="Demo">

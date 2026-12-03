@@ -18,6 +18,18 @@ const P = {
   external: "M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5",
   home: "M3 11l9-7 9 7M5 10v10h14V10",
   media: "M4 5h16v14H4zM4 15l4.5-4.5 4 4 2.5-2.5L20 17M15.5 9.5h.01",
+  team: "M17 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-3A3.5 3.5 0 0 0 7 18.5V20M12 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6M20 19v-1a3 3 0 0 0-2.2-2.9M4 19v-1a3 3 0 0 1 2.2-2.9",
+  upload: "M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3",
+  inbox: "M4 13h4l1.5 3h5L16 13h4M4 13l2.5-7h11L20 13v6H4z",
+  shield: "M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z",
+  trash: "M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3",
+  close: "M6 6l12 12M18 6 6 18",
+  more: "M5 12h.01M12 12h.01M19 12h.01",
+  photo: "M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5M15 9.5h.01",
+  video: "M4 6h11v12H4zM15 10l5-3v10l-5-3",
+  drive: "M8 4h8l5 9-4 7H7l-4-7zM8 4l9 16M16 4 7 20M3 13h18",
+  history: "M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 8v4l3 2",
+  swap: "M7 7h12l-3-3M17 17H5l3 3",
 };
 
 export default function Icon({ name, size = 18, className = "" }) {

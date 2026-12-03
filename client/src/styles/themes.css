@@ -1,83 +1,61 @@
 /* Light and dark themes for the signed-in app.
-   The app was designed dusk-first (components/app/app.css). Dark keeps that look;
-   light ("sunrise") re-points the same variables and swaps the few hard-coded washes. */
-
-.app { --color-accent: #ffd39a; --color-accent-soft: rgba(255, 211, 154, 0.12); }
+   The app is designed dark-first (components/app/app.css). Dark keeps that look;
+   light re-points the same variables and swaps the few hard-coded foam washes.
+   Same rules as design.md: gold is the one accent, no gradients, no glows. */
 
 [data-theme="light"] .app {
-  --ink: #fbf8f4;
+  --ink: #faf7f3;
   --ink-2: #ffffff;
-  --ink-3: #f3eef8;
-  --foam: #1d1536;
-  --muted: rgba(29, 21, 54, 0.64);
-  --faint: rgba(29, 21, 54, 0.44);
-  --line: rgba(29, 21, 54, 0.09);
-  --line-2: rgba(29, 21, 54, 0.16);
-  --gold: #a85d16;
-  --rose: #c4466e;
-  --lilac: #6d4fd0;
-  --ok: #1f8a55;
-  --warn: #a8670f;
-  --bad: #c93c4c;
-  --info: #2f6fd0;
-  --color-bg: #fbf8f4;
-  --color-surface: #ffffff;
-  --color-text: #1d1536;
-  --color-muted: rgba(29, 21, 54, 0.64);
-  --color-border: rgba(29, 21, 54, 0.12);
-  --color-ok: #1f8a55;
-  --color-error: #c93c4c;
-  --color-accent: #8a3a8c;
-  --color-accent-soft: rgba(138, 58, 140, 0.1);
-  --wash: rgba(29, 21, 54, 0.04);
-  background:
-    radial-gradient(60% 40% at 100% 0%, rgba(255, 185, 138, 0.22), transparent 60%),
-    radial-gradient(50% 40% at 30% 0%, rgba(183, 156, 255, 0.18), transparent 60%),
-    var(--ink);
+  --ink-3: #f2ede6;
+  --panel: #f6f2ec;
+  --foam: #1a1430;
+  --muted: rgba(26, 20, 48, 0.7);
+  --faint: rgba(26, 20, 48, 0.58);
+  --line: rgba(26, 20, 48, 0.09);
+  --line-2: rgba(26, 20, 48, 0.17);
+  /* Gold text needs a deeper shade on white to stay readable (4.5:1+). */
+  --gold: #8a5a14;
+  --gold-soft: rgba(176, 116, 32, 0.1);
+  --rose: #b0436a;
+  --lilac: #6650c4;
+  --ok: #1f7a4c;
+  --warn: #93600f;
+  --bad: #b63a3a;
+  --info: #2d5fa8;
+  --wash: rgba(26, 20, 48, 0.04);
+  --wash-2: rgba(26, 20, 48, 0.07);
   color-scheme: light;
 }
 
-[data-theme="light"] .app .side { background: rgba(255, 255, 255, 0.78); }
-[data-theme="light"] .app .appbar { background: rgba(251, 248, 244, 0.82); }
-[data-theme="light"] .app :is(.side__ws, .side__link:hover, .icon-btn, .appbar__search, .btn-g, .tone--muted, .progress,
-  .table tbody tr:hover, .input, .field input, .alert, .toggle, .barlist__track, .pipeline__card, .switch) {
-  background-color: var(--wash);
-}
-[data-theme="light"] .app :is(.box, .card) {
-  background: #ffffff;
-  box-shadow: 0 1px 2px rgba(29, 21, 54, 0.04), 0 16px 36px -30px rgba(29, 21, 54, 0.4);
-}
-[data-theme="light"] .app :is(.plan-tile, .pipeline__col) { background: rgba(29, 21, 54, 0.025); }
-[data-theme="light"] .app .chart__grid { stroke: rgba(29, 21, 54, 0.08); }
-[data-theme="light"] .app :is(.chart__tip, .drawer__panel) { background: #ffffff; }
-[data-theme="light"] .app .ws-hero {
-  background:
-    radial-gradient(80% 140% at 100% 0%, rgba(242, 112, 138, 0.18), transparent 60%),
-    linear-gradient(120deg, #fff1e3, #f3e8fb);
-}
-/* Gradient buttons and marks keep dark ink on their warm fill. */
-[data-theme="light"] .app :is(.btn-d, .ws-hero__mark, .side__ws-dot) { color: #110c27; }
-[data-theme="light"] .app .icon-btn__dot { box-shadow: 0 0 0 2px #fff; }
-[data-theme="light"] .app .profile-hero__avatar { box-shadow: 0 0 0 2px rgba(196, 90, 138, 0.45); }
+[data-theme="light"] .app .appbar { background: rgba(250, 247, 243, 0.92); }
+[data-theme="light"] .app :is(.side__link:hover, .btn-g:hover, .btn-q:hover, .table tbody tr:hover) { background: var(--wash); }
+[data-theme="light"] .app :is(.side__link.is-active, .seg button.is-active, .toggle button.is-active) { background: var(--wash-2); }
+[data-theme="light"] .app :is(.progress, .barlist__track) { background: var(--wash-2); }
+[data-theme="light"] .app .chart__grid { stroke: rgba(26, 20, 48, 0.08); }
+[data-theme="light"] .app .btn-g:hover { border-color: rgba(26, 20, 48, 0.3); }
+/* The one primary action keeps the warm gold fill; only its text colour is fixed. */
+[data-theme="light"] .app :is(.btn-d, .button--primary) { border-color: #e2b675; background: #f2c98f; color: #1a1230; }
+[data-theme="light"] .app :is(.btn-d, .button--primary):hover { border-color: #d9a85f; background: #f6d6a8; }
+[data-theme="light"] .app :is(.box, .card, .sub, .drivebar) { box-shadow: 0 1px 2px rgba(26, 20, 48, 0.04); }
+[data-theme="light"] .confirm { border-color: rgba(26, 20, 48, 0.17); background: #ffffff; color: #1a1430; box-shadow: 0 18px 40px -20px rgba(26, 20, 48, 0.35); }
+[data-theme="light"] .confirm :is(.confirm__body, .confirm__field) { color: rgba(26, 20, 48, 0.7); }
+[data-theme="light"] .confirm .input { border-color: rgba(26, 20, 48, 0.17); background: #faf7f3; }
+[data-theme="light"] .confirm .btn-g { border-color: rgba(26, 20, 48, 0.17); }
 
 /* Theme toggle inside the app bar matches the other icon buttons. */
 .theme-toggle--app {
-  width: 38px;
-  height: 38px;
-  border-radius: 11px;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--r, 6px);
   border-color: var(--line);
   background: transparent;
   color: var(--muted);
 }
 .theme-toggle--app:hover { color: var(--foam); border-color: var(--line-2); }
 
-@media (max-width: 860px) {
-  [data-theme="light"] .app .side { background: #fffdfa; }
-}
-
 /* Light scrollbars on pages that actually turn light (app and auth); the landing stays dusk. */
-:root[data-theme="light"]:has(.app, .auth-split) { scrollbar-color: #c9b6dc #f4efe9; }
+:root[data-theme="light"]:has(.app, .auth-split) { scrollbar-color: #c9bfb2 #f2ede6; }
 :root[data-theme="light"]:has(.app, .auth-split) ::-webkit-scrollbar-track,
-:root[data-theme="light"]:has(.app, .auth-split) ::-webkit-scrollbar-corner { background: #f4efe9; }
-:root[data-theme="light"]:has(.app, .auth-split) ::-webkit-scrollbar-thumb { border-color: #f4efe9; }
-[data-theme="light"] .app :is(.pipeline, .side__nav, .table-wrap)::-webkit-scrollbar-thumb { background: rgba(29, 21, 54, 0.18); }
+:root[data-theme="light"]:has(.app, .auth-split) ::-webkit-scrollbar-corner { background: #f2ede6; }
+:root[data-theme="light"]:has(.app, .auth-split) ::-webkit-scrollbar-thumb { border-color: #f2ede6; background: #c9bfb2; }
+[data-theme="light"] .app :is(.pipeline, .side__nav, .table-wrap)::-webkit-scrollbar-thumb { background: rgba(26, 20, 48, 0.18); }

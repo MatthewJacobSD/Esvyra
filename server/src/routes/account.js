@@ -4,6 +4,7 @@ import { getPlan } from "@esvyra/shared/plans";
 import { prisma } from "../db.js";
 import { requireUser } from "../lib/auth.js";
 import { HttpError } from "../lib/errors.js";
+import { syncStripeSeats } from "../lib/seats.js";
 
 export const account = Router();
 account.use(requireUser);
@@ -25,7 +26,37 @@ function toWorkspaceDto(workspace, role) {
   };
 }
 
+// Turns open invites for this person's email into memberships.
+async function acceptInvites(user) {
+  const invites = await prisma.invite.findMany({
+    where: { email: { equals: user.email, mode: "insensitive" } },
+  });
+  for (const invite of invites) {
+    await prisma.$transaction(async (tx) => {
+      const claimed = await tx.invite.deleteMany({ where: { id: invite.id } });
+      if (!claimed.count) return; // another request got there first
+      await tx.membership.upsert({
+        where: { workspaceId_userId: { workspaceId: invite.workspaceId, userId: user.id } },
+        update: {},
+        create: { workspaceId: invite.workspaceId, userId: user.id, role: invite.role },
+      });
+      await tx.auditEvent.create({
+        data: {
+          workspaceId: invite.workspaceId,
+          actorId: user.id,
+          action: "invite.accepted",
+          targetUserId: user.id,
+          targetLabel: user.name || user.email,
+          detail: { role: invite.role },
+        },
+      });
+    });
+    await syncStripeSeats(invite.workspaceId);
+  }
+}
+
 account.get("/me", async (req, res) => {
+  await acceptInvites(req.user);
   const memberships = await prisma.membership.findMany({
     where: { userId: req.user.id },
     include: { workspace: true },
@@ -67,8 +98,8 @@ account.post("/workspaces", async (req, res) => {
     data: {
       name,
       slug: slugify(name),
-      members: { create: { userId: req.user.id, role: "OWNER" } },
+      members: { create: { userId: req.user.id, role: "CEO" } },
     },
   });
-  res.status(201).json({ workspace: toWorkspaceDto(workspace, "OWNER") });
+  res.status(201).json({ workspace: toWorkspaceDto(workspace, "CEO") });
 });

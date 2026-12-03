@@ -181,7 +181,7 @@ function AutomationsView() {
         <div className="auto__hero-inner">
           <p className="eyebrow">Automations · preview with sample data</p>
           <h1 className="auto__title">
-            Connect anything. <em>Automate the rest.</em>
+            Automations that run on your apps and devices
           </h1>
           <p className="auto__lead">
             Connect an application, assign a device only when the work needs one, check that it can run,
@@ -325,7 +325,7 @@ function AutomationsView() {
 
 export default function Automations() {
   return (
-    <AppShell>
+    <AppShell sample>
       <AutomationsView />
     </AppShell>
   );

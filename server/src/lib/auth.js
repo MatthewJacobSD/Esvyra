@@ -2,6 +2,8 @@ import { prisma } from "../db.js";
 import { HttpError } from "./errors.js";
 import { supabase } from "./supabase.js";
 
+export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 // Verifies the Supabase access token and makes sure a matching User row exists.
 export async function requireUser(req, _res, next) {
   const header = req.get("authorization") ?? "";
@@ -30,18 +32,18 @@ export async function requireUser(req, _res, next) {
   next();
 }
 
-// Loads the workspace from :workspaceId and checks the user's role in it.
-export function requireMember(...roles) {
+// Loads the workspace from :workspaceId and the caller's membership in it.
+// Role checks live in lib/permissions.js (requirePermission).
+export function requireMember() {
   return async (req, _res, next) => {
+    const workspaceId = req.params.workspaceId;
+    if (!UUID.test(workspaceId ?? "")) return next(new HttpError(404, "Workspace not found"));
     const membership = await prisma.membership.findUnique({
-      where: { workspaceId_userId: { workspaceId: req.params.workspaceId, userId: req.user.id } },
+      where: { workspaceId_userId: { workspaceId, userId: req.user.id } },
       include: { workspace: true },
     });
     // 404 rather than 403 so ids of other workspaces are not confirmed.
     if (!membership) return next(new HttpError(404, "Workspace not found"));
-    if (roles.length && !roles.includes(membership.role)) {
-      return next(new HttpError(403, "You don't have permission to do this"));
-    }
     req.membership = membership;
     req.workspace = membership.workspace;
     next();

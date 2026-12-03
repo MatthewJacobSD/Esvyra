@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import App from "./App.jsx";
 import CommandPalette from "./components/feedback/CommandPalette.jsx";
 import Toaster from "./components/feedback/Toaster.jsx";
+import { ConfirmHost } from "./components/feedback/confirm.jsx";
 import { installEffects } from "./components/feedback/effects.js";
 import "./index.css";
 import "./components/brand/brand.css";
@@ -16,5 +17,6 @@ createRoot(document.getElementById("root")).render(
     <App />
     <Toaster />
     <CommandPalette />
+    <ConfirmHost />
   </StrictMode>,
 );
