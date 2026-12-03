@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { PLANS, isContactSales, priceFor } from "@esvyra/shared/plans";
 import { api } from "../lib/api.js";
-import { Link, navigate } from "../lib/router.jsx";
-import { supabase } from "../lib/supabase.js";
+import AppHeader from "../components/AppHeader.jsx";
+import { navigate } from "../lib/router.jsx";
 import { useSession } from "../lib/useSession.js";
 import "./App.css";
 
@@ -173,17 +173,7 @@ export default function Dashboard() {
 
   return (
     <div className="shell">
-      <header className="topbar">
-        <Link to="/" className="brand brand--small">
-          <span className="brand__logo">E</span> Esvyra
-        </Link>
-        <div className="topbar__right">
-          <span className="muted">{session.user.email}</span>
-          <button className="button button--ghost button--small" onClick={() => supabase.auth.signOut()}>
-            Sign out
-          </button>
-        </div>
-      </header>
+      <AppHeader session={session} name={me?.user?.name} />
 
       <main className="dash">
         {checkout === "success" && (
