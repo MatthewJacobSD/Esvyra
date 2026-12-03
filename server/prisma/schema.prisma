@@ -94,6 +94,7 @@ model Workspace {
   invites      Invite[]
   submissions  Submission[]
   campaigns    Campaign[]
+  tasks        Task[]
   auditEvents  AuditEvent[]
   drive        DriveConnection?
   socialBrands SocialBrand[]
@@ -114,6 +115,8 @@ model User {
   submissions      Submission[]      @relation("SubmittedBy")
   reviews          Submission[]      @relation("ReviewedBy")
   campaignsCreated Campaign[]        @relation("CampaignCreatedBy")
+  tasksAssigned    Task[]            @relation("TaskAssignee")
+  tasksCreated     Task[]            @relation("TaskCreatedBy")
   auditEvents      AuditEvent[]      @relation("AuditActor")
   driveConnections DriveConnection[]
 
@@ -295,7 +298,32 @@ model Campaign {
   workspace   Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   createdBy   User?         @relation("CampaignCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   submissions Submission[]
+  tasks       Task[]
 
   @@index([workspaceId, status])
   @@map("campaigns")
+}
+
+model Task {
+  id            String    @id @default(uuid()) @db.Uuid
+  workspaceId   String    @db.Uuid
+  campaignId    String?   @db.Uuid
+  title         String
+  description   String    @default("")
+  blockedReason String    @default("")
+  assignedTo    String?   @db.Uuid
+  dueDate       DateTime?
+  priority      String    @default("medium")
+  status        String    @default("pending")
+  createdById   String?   @db.Uuid
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  workspace  Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  campaign   Campaign?  @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  assignee   User?      @relation("TaskAssignee", fields: [assignedTo], references: [id], onDelete: SetNull)
+  createdBy  User?      @relation("TaskCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId, status])
+  @@map("tasks")
 }
