@@ -347,8 +347,10 @@ select.input { padding-right: 2rem; }
 .team__who small { color: var(--faint); font-size: 0.78rem; }
 
 /* Profile: banner + avatar header */
-.profile-hero { border: 1px solid var(--line); border-radius: 22px; overflow: hidden; background: var(--ink-2); }
+/* No overflow clip here, so the photo and cover menus can drop below the card. The banner rounds its own top corners. */
+.profile-hero { position: relative; z-index: 3; border: 1px solid var(--line); border-radius: 22px; background: var(--ink-2); }
 .profile-hero__banner {
+  border-radius: 21px 21px 0 0;
   height: clamp(120px, 18vw, 190px);
   background:
     radial-gradient(40% 90% at 70% 110%, rgba(255, 185, 138, 0.8), transparent 60%),
@@ -371,3 +373,10 @@ select.input { padding-right: 2rem; }
 .app .field { min-width: 0; }
 .app .field input { width: 100%; min-width: 0; }
 .profile-hero__text { padding-top: 0.9rem; }
+
+/* The cover image layers take the banner's rounded corners without clipping its menu. */
+.profile-hero__banner .cover,
+.profile-hero__banner .cover__img,
+.profile-hero__banner .cover__preset { border-radius: inherit; }
+.profile-hero__banner .cover__preset { overflow: hidden; }
+.profile-hero .pmenu__panel { z-index: 30; }
