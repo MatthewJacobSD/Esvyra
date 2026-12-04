@@ -74,6 +74,7 @@ function WorkspaceSwitch({ me, workspace }) {
         {list.length > 1 ? (
           <Select
             className="side__ws-select"
+            popClassName="side__ws-pop"
             size="sm"
             value={workspace?.id}
             ariaLabel="Switch workspace"
