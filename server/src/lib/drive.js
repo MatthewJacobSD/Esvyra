@@ -18,6 +18,11 @@ export function driveConfigured() {
 // With no Google credentials the server uses a mock Drive on its own disk, so
 // the upload and review flow can be tried before Google is set up.
 // DRIVE_MOCK=off turns that off.
+{
+  const missing = ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "DRIVE_TOKEN_KEY"].filter((k) => !process.env[k]?.trim());
+  if (missing.length) console.warn(`[drive] ${missing.join(", ")} not set; using the mock Drive instead of Google Drive.`);
+}
+
 export function driveMockMode() {
   return !driveConfigured() && process.env.DRIVE_MOCK !== "off";
 }
