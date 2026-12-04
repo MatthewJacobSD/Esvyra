@@ -8,3 +8,16 @@ export function appUrl() {
   }
   return url;
 }
+
+// Turns "example.com", "https://example.com/" or "https://example.com/path"
+// into "https://example.com". Returns "" for an empty or unparsable value.
+export function toOrigin(value) {
+  let v = String(value ?? "").trim();
+  if (!v) return "";
+  if (!/^https?:\/\//i.test(v)) v = /^(localhost|127\.0\.0\.1)(:|\/|$)/.test(v) ? `http://${v}` : `https://${v}`;
+  try {
+    return new URL(v).origin;
+  } catch {
+    return "";
+  }
+}

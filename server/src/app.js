@@ -19,6 +19,7 @@ import { payouts } from "./routes/payouts.js";
 import { organisations } from "./routes/organisations.js";
 import { devices } from "./routes/devices.js";
 import { chat } from "./routes/chat.js";
+import { toOrigin } from "./lib/appUrl.js";
 
 // The built React app. Present after `npm run build`; absent in local dev,
 // where Vite serves the client on its own port.
@@ -37,7 +38,12 @@ export function createApp() {
   });
 
   // CSRF: state-changing requests must come from an allowed origin.
-  const allowedOrigins = (process.env.CLIENT_ORIGIN ?? "http://localhost:5173").split(",").map((o) => o.trim()).filter(Boolean);
+  // CLIENT_ORIGIN may list several origins separated by commas, with or without
+  // "https://" and trailing slashes. The app's own APP_URL is always allowed,
+  // because the Vercel site proxies /api to this server from that origin.
+  const allowedOrigins = [...(process.env.CLIENT_ORIGIN ?? "http://localhost:5173").split(","), process.env.APP_URL ?? ""]
+    .map(toOrigin)
+    .filter(Boolean);
   if (process.env.NODE_ENV !== "production") {
     allowedOrigins.push("http://localhost:5173", "http://127.0.0.1:5173");
   }
@@ -52,9 +58,7 @@ export function createApp() {
     if (requestOrigin && allowedOrigins.includes(requestOrigin)) return next();
     return res.status(403).json({ error: "Cross-site request blocked" });
   });
-  // CLIENT_ORIGIN may list several origins separated by commas (for example both Vercel domains).
-  const origins = (process.env.CLIENT_ORIGIN ?? "http://localhost:5173").split(",").map((o) => o.trim()).filter(Boolean);
-  app.use(cors({ origin: origins }));
+  app.use(cors({ origin: allowedOrigins }));
 
   // Stripe needs the raw body to check signatures, so mount before express.json().
   app.use("/api/stripe/webhook", stripeWebhook);
