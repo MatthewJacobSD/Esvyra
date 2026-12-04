@@ -329,6 +329,9 @@ model Task {
   minRole       Role      @default(MEMBER)
   // Set when someone assigned the task to themselves.
   selfAssigned  Boolean   @default(false)
+  // Set while the assignee has asked a Mentor or above for help.
+  supportRequestedAt   DateTime?
+  supportRequestedById String?   @db.Uuid
   createdById   String?   @db.Uuid
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt

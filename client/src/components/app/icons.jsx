@@ -11,6 +11,7 @@ const P = {
   menu: "M4 7h16M4 12h16M4 17h16",
   bell: "M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 21h4",
   plus: "M12 5v14M5 12h14",
+  lock: "M7 11V8a5 5 0 0 1 10 0v3M6 11h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1",
   logout: "M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10",
   arrowUp: "M7 14l5-5 5 5",
   arrowDown: "M7 10l5 5 5-5",

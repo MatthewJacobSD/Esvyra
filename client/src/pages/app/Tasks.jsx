@@ -43,10 +43,14 @@ function rights(task, me, myRole, roles) {
   const assigneeRole = task.assignedTo ? roles.get(task.assignedTo.id) : null;
   const above = assigneeRole ? rankOf(myRole) > rankOf(assigneeRole) : can(myRole, "tasks.create");
   const editor = manageAll || isCreator;
+  // The task's minimum role is a hard floor for everything that changes it.
+  const floor = rankOf(myRole) >= rankOf(task.minRole);
   return {
-    pick: !task.assignedTo && rankOf(myRole) >= rankOf(task.minRole),
+    floor,
+    pick: !task.assignedTo && floor,
     drop: isAssignee && (task.selfAssigned || manageAll),
-    move: (to) => (to === "done" || task.status === "done" ? editor || above : isAssignee || editor || above),
+    move: (to) => floor && (to === "done" || task.status === "done" ? editor || above : isAssignee || editor || above),
+    flag: floor && Boolean(task.assignedTo) && (isAssignee || editor || above),
     edit: editor,
     reassign: editor || above,
   };
@@ -68,7 +72,9 @@ function TaskDialog({ task, members, me, myRole, onClose, onSaved }) {
   const set = (k) => (v) => setForm((f) => ({ ...f, [k]: v?.target ? v.target.value : v }));
 
   // You can hand work to yourself or anyone ranked below you (Managers+ to anyone).
-  const assignable = members.filter((m) => m.userId === me || rankOf(m.role) < rankOf(myRole));
+  // Only people at or above the task's minimum role can hold it.
+  const assignable = members.filter((m) => (m.userId === me || rankOf(m.role) < rankOf(myRole)) && rankOf(m.role) >= rankOf(form.minRole));
+  const roleOptions = [...ROLES].reverse().filter((r) => rankOf(r.id) <= rankOf(myRole)).map((r) => ({ value: r.id, label: r.id === "CEO" ? "CEO only" : `${roleName(r.id)} and above` }));
   const assignOptions = [
     { value: "", label: "Open: anyone can pick it", hint: "Shows on the board for people to claim" },
     ...assignable.map((m) => ({ value: m.userId, label: m.userId === me ? `${m.name || m.email} (you)` : m.name || m.email, hint: roleName(m.role) })),
@@ -110,12 +116,15 @@ function TaskDialog({ task, members, me, myRole, onClose, onSaved }) {
             <span className="label" id="t-assign">Assign to</span>
             <Select ariaLabel="Assign to" value={form.assignedTo} onChange={set("assignedTo")} options={assignOptions} searchable={assignOptions.length > 8} />
           </div>
-          {!form.assignedTo && (
-            <div className="field">
-              <span className="label">Who can pick it</span>
-              <Select ariaLabel="Lowest role that can pick it" value={form.minRole} onChange={set("minRole")} options={[...ROLES].reverse().map((r) => ({ value: r.id, label: `${roleName(r.id)}${r.id === "CEO" ? "" : " and above"}` }))} />
-            </div>
-          )}
+          <div className="field">
+            <span className="label">Who can work on it</span>
+            <Select
+              ariaLabel="Lowest role that can pick up and move this task"
+              value={form.minRole}
+              onChange={(v) => setForm((f) => ({ ...f, minRole: v, assignedTo: f.assignedTo && rankOf(members.find((m) => m.userId === f.assignedTo)?.role) < rankOf(v) ? "" : f.assignedTo }))}
+              options={roleOptions}
+            />
+          </div>
         </div>
         <div className="field-row">
           <div className="field">
@@ -136,7 +145,7 @@ function TaskDialog({ task, members, me, myRole, onClose, onSaved }) {
   );
 }
 
-function Card({ task, r, onPick, onDrop, onMove, onEdit, onDelete, onFlag, dragging, setDragging }) {
+function Card({ task, r, meId, onPick, onDrop, onMove, onEdit, onDelete, onFlag, onSupport, dragging, setDragging }) {
   const due = task.status !== "done" ? dueState(task.dueDate) : null;
   const next = COLUMNS.filter((c) => c.id !== task.status && r.move(c.id));
   return (
@@ -149,10 +158,16 @@ function Card({ task, r, onPick, onDrop, onMove, onEdit, onDelete, onFlag, dragg
         setDragging(task.id);
       }}
       onDragEnd={() => setDragging(null)}
+      aria-disabled={!r.floor || undefined}
     >
       <div className="tcard__top">
         <span className={`prio prio--${task.priority}`}>{PRIORITY[task.priority]}</span>
-        {!task.assignedTo && task.minRole !== "MEMBER" && <span className="tcard__min">{roleName(task.minRole)}+</span>}
+        {task.minRole !== "MEMBER" && (
+          <span className={`tcard__min${r.floor ? "" : " is-locked"}`} title={r.floor ? `${roleName(task.minRole)} and above can work on this` : `Only ${roleName(task.minRole)} and above can move this`}>
+            {!r.floor && <Icon name="lock" size={11} />}
+            {task.minRole === "CEO" ? "CEO only" : `${roleName(task.minRole)}+`}
+          </span>
+        )}
         {r.edit && (
           <span className="tcard__tools">
             <button type="button" className="btn-q" onClick={() => onEdit(task)} aria-label={`Edit ${task.title}`}>Edit</button>
@@ -163,6 +178,21 @@ function Card({ task, r, onPick, onDrop, onMove, onEdit, onDelete, onFlag, dragg
       <h3 className="tcard__title">{task.title}</h3>
       {task.description && <p className="tcard__desc">{task.description}</p>}
       {task.blockedReason && <p className="tcard__blocked"><strong>Blocked:</strong> {task.blockedReason}</p>}
+      {task.support && task.status !== "done" && (
+        <p className="tcard__support">
+          <span className="tcard__support-dot" aria-hidden="true" />
+          {task.support.byId === meId ? "You asked for support" : "Asked for support"}
+        </p>
+      )}
+      {task.status === "review" && r.move("done") && (
+        <label className="tcheck">
+          <input type="checkbox" checked={false} onChange={() => onMove(task, "done")} />
+          <span className="tcheck__box" aria-hidden="true">
+            <svg width="12" height="12" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          </span>
+          <span className="tcheck__text">Reviewed <small>moves it to Done</small></span>
+        </label>
+      )}
       <div className="tcard__foot">
         {task.assignedTo ? (
           <span className="tcard__who" title={`${task.assignedTo.name}${task.selfAssigned ? " picked this" : ""}`}>
@@ -174,11 +204,24 @@ function Card({ task, r, onPick, onDrop, onMove, onEdit, onDelete, onFlag, dragg
         )}
         {due && <span className={`tcard__due is-${due.tone}`}>{due.label}</span>}
       </div>
+      {r.flag && task.status !== "done" && (
+        <button
+          type="button"
+          role="switch"
+          aria-checked={Boolean(task.support)}
+          className={`tsupport${task.support ? " is-on" : ""}`}
+          onClick={() => onSupport(task, !task.support)}
+        >
+          <span className="tsupport__radio" aria-hidden="true" />
+          <span>{task.support ? "Support requested" : "Need support"}</span>
+          <small>{task.support ? "Mentors+ were alerted" : "Alerts Mentors and above"}</small>
+        </button>
+      )}
       {(r.pick || r.drop || next.length > 0) && (
         <div className="tcard__actions">
           {r.pick && <button type="button" className="btn-d btn-sm" onClick={() => onPick(task)}>Pick up</button>}
           {r.drop && task.status !== "done" && <button type="button" className="btn-q" onClick={() => onDrop(task)}>Drop</button>}
-          {r.move("in_progress") && task.assignedTo && task.status !== "done" && (
+          {r.flag && task.status !== "done" && (
             <button type="button" className="btn-q" onClick={() => onFlag(task)}>{task.blockedReason ? "Unblock" : "Flag blocked"}</button>
           )}
           {next.length > 0 && (
@@ -209,6 +252,25 @@ export default function Tasks() {
   const [dialog, setDialog] = useState(null);
   const [dragging, setDragging] = useState(null);
   const [over, setOver] = useState(null);
+  // Read inside the realtime handler, which is set up once per workspace.
+  const meIdRef = useRef(meId);
+  const roleRef = useRef(myRole);
+  meIdRef.current = meId;
+  roleRef.current = myRole;
+
+  // Clear drag state however a drag ends (drop outside, Escape, card re-mounted).
+  useEffect(() => {
+    const end = () => {
+      setDragging(null);
+      setOver(null);
+    };
+    window.addEventListener("dragend", end);
+    window.addEventListener("drop", end);
+    return () => {
+      window.removeEventListener("dragend", end);
+      window.removeEventListener("drop", end);
+    };
+  }, []);
 
   const load = useCallback(() => {
     if (!workspace) return;
@@ -231,6 +293,9 @@ export default function Tasks() {
     return connectRealtime((msg) => {
       if (msg.type === "task.changed") upsert(msg.payload.task);
       if (msg.type === "task.deleted") setTasks((ts) => ts?.filter((t) => t.id !== msg.payload.id));
+      if (msg.type === "task.support" && msg.payload.by?.id !== meIdRef.current && rankOf(roleRef.current) >= rankOf("MENTOR")) {
+        toast.info(`${msg.payload.by?.name ?? "Someone"} needs support`, { body: `On “${msg.payload.title}”. Check in on the task board.` });
+      }
     });
   }, [workspace?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -260,6 +325,10 @@ export default function Tasks() {
     upsert({ ...t, status });
     act(t, "", { status }, "PATCH", status === "done" ? "Signed off" : undefined);
   };
+  const onSupport = (t, on) => {
+    upsert({ ...t, support: on ? { at: new Date().toISOString(), byId: meId } : null });
+    act(t, "", { needsSupport: on }, "PATCH", on ? "Mentors and above have been alerted" : "Support request closed");
+  };
   const onFlag = async (t) => {
     if (t.blockedReason) return act(t, "", { blockedReason: "" }, "PATCH", "Unblocked");
     const reason = await confirmAction({ title: "What's blocking it?", body: "Your lead sees this on the card.", action: "Flag", input: { label: "Reason", placeholder: "Waiting for the raw footage" } });
@@ -287,6 +356,7 @@ export default function Tasks() {
 
   const canCreate = can(myRole, "tasks.create");
   const filtered = tasks.filter((t) => (view === "mine" ? t.assignedTo?.id === meId : view === "open" ? !t.assignedTo && t.status !== "done" : true));
+  const helpNeeded = tasks.filter((t) => t.support && t.status !== "done");
   const mine = tasks.filter((t) => t.assignedTo?.id === meId && t.status !== "done").length;
   const open = tasks.filter((t) => !t.assignedTo && t.status !== "done" && rankOf(myRole) >= rankOf(t.minRole)).length;
 
@@ -309,6 +379,17 @@ export default function Tasks() {
         </p>
       </div>
 
+      {rankOf(myRole) >= rankOf("MENTOR") && helpNeeded.length > 0 && (
+        <div className="support-strip rise" role="status">
+          <span className="support-strip__dot" aria-hidden="true" />
+          <strong>{helpNeeded.length === 1 ? "1 task needs support" : `${helpNeeded.length} tasks need support`}</strong>
+          <span className="support-strip__list">
+            {helpNeeded.slice(0, 3).map((t) => `${t.assignedTo?.name ?? "Someone"} · ${t.title}`).join("   ·   ")}
+            {helpNeeded.length > 3 ? ` and ${helpNeeded.length - 3} more` : ""}
+          </span>
+        </div>
+      )}
+
       <div className="board rise" style={{ "--i": 1 }}>
         {COLUMNS.map((col) => {
           const items = filtered.filter((t) => t.status === col.id);
@@ -328,6 +409,8 @@ export default function Tasks() {
               onDrop={(e) => {
                 e.preventDefault();
                 setOver(null);
+                // The card re-mounts in its new column, so its own dragend may never fire.
+                setDragging(null);
                 const t = tasks.find((x) => x.id === e.dataTransfer.getData("text/plain"));
                 if (t && canDrop) onMove(t, col.id);
               }}
@@ -348,6 +431,8 @@ export default function Tasks() {
                     onDrop={onDrop}
                     onMove={onMove}
                     onFlag={onFlag}
+                    onSupport={onSupport}
+                    meId={meId}
                     onEdit={(task) => setDialog({ ...task, workspaceId: workspace.id })}
                     onDelete={onDelete}
                     dragging={dragging}

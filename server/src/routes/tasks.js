@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { can, rankOf, ROLE_IDS } from "@esvyra/shared/roles";
+import { can, rankOf, ROLE_IDS, roleName } from "@esvyra/shared/roles";
 import { prisma } from "../db.js";
 import { requireMember, requireUser, UUID } from "../lib/auth.js";
 import { HttpError } from "../lib/errors.js";
@@ -11,9 +11,13 @@ import { broadcastToWorkspace } from "../realtime.js";
 //   ranked below them.
 // - Anyone can pick an unassigned task if their role is at least its minRole,
 //   and can drop a task they picked themselves.
+// - A task's minRole is a hard floor: nobody ranked below it can pick it, be
+//   assigned it, or move it between columns. Creators can't set it above their
+//   own role.
 // - The assignee moves their task between To do, In progress and In review.
 //   Done is set by the creator, by anyone ranked above the assignee, or by a
 //   Manager and above. Managers and above can change anything.
+// - The assignee can ask for support; Mentors and above are alerted live.
 export const tasks = Router({ mergeParams: true });
 tasks.use(requireUser, requireMember());
 
@@ -30,6 +34,7 @@ function dto(t, roles) {
     assignedTo: t.assignee ? { id: t.assignee.id, name: t.assignee.name || t.assignee.email, role: roles.get(t.assignee.id) ?? null } : null,
     selfAssigned: t.selfAssigned,
     minRole: t.minRole,
+    support: t.supportRequestedAt ? { at: t.supportRequestedAt, byId: t.supportRequestedById } : null,
     dueDate: t.dueDate,
     priority: t.priority,
     status: t.status === "blocked" ? "in_progress" : t.status,
@@ -47,14 +52,23 @@ async function roleMap(workspaceId) {
 const manageAll = (req) => can(req.membership.role, "tasks.manageAll");
 
 // May the current user hand a task to `userId`?
-function assertCanAssign(req, roles, userId) {
-  if (userId === req.user.id) return;
+function assertCanAssign(req, roles, userId, minRole = "MEMBER") {
   const target = roles.get(userId);
   if (!target) throw new HttpError(422, "That person isn't in this workspace");
+  if (rankOf(target) < rankOf(minRole)) throw new HttpError(403, "That person's role is below this task's minimum role");
+  if (userId === req.user.id) return;
   // Work flows down: even people who can edit every task only hand it to lower ranks.
   if (rankOf(target) >= rankOf(req.membership.role)) {
     throw new HttpError(403, "You can only assign tasks to people ranked below you");
   }
+}
+
+// The floor can't be set above your own role, or you'd lock yourself out.
+function cleanMinRole(req, v) {
+  if (v === undefined || v === null || v === "") return "MEMBER";
+  if (!ROLE_IDS.includes(v)) throw new HttpError(422, "Unknown role");
+  if (rankOf(v) > rankOf(req.membership.role)) throw new HttpError(403, "You can't set a minimum role above your own");
+  return v;
 }
 
 function cleanDate(v) {
@@ -91,9 +105,9 @@ tasks.post("/", async (req, res) => {
   const title = String(req.body?.title ?? "").trim().slice(0, 200);
   if (!title) throw new HttpError(422, "Title is required");
   const roles = await roleMap(req.workspace.id);
+  const minRole = cleanMinRole(req, req.body?.minRole);
   const assignedTo = req.body?.assignedTo || null;
-  if (assignedTo) assertCanAssign(req, roles, assignedTo);
-  const minRole = ROLE_IDS.includes(req.body?.minRole) ? req.body.minRole : "MEMBER";
+  if (assignedTo) assertCanAssign(req, roles, assignedTo, minRole);
   const t = await prisma.task.create({
     data: {
       workspaceId: req.workspace.id,
@@ -155,34 +169,55 @@ tasks.patch("/:taskId", async (req, res) => {
   if (body.description !== undefined) data.description = String(body.description).trim().slice(0, 5000);
   if (body.dueDate !== undefined) data.dueDate = cleanDate(body.dueDate);
   if (body.priority !== undefined && PRIORITIES.includes(body.priority)) data.priority = body.priority;
-  if (body.minRole !== undefined && ROLE_IDS.includes(body.minRole)) data.minRole = body.minRole;
+  if (body.minRole !== undefined) data.minRole = cleanMinRole(req, body.minRole);
+  const minRole = data.minRole ?? t.minRole;
+  const meetsFloor = rankOf(req.membership.role) >= rankOf(minRole);
 
   if (body.assignedTo !== undefined) {
     if (!(editor || above)) throw new HttpError(403, "Only someone ranked above can reassign this task");
     const next = body.assignedTo || null;
-    if (next) assertCanAssign(req, roles, next);
+    if (next) assertCanAssign(req, roles, next, minRole);
     data.assignedTo = next;
     data.selfAssigned = next === me && !isCreator ? true : false;
   }
 
   if (body.blockedReason !== undefined) {
-    if (!(isAssignee || editor || above)) throw new HttpError(403, "Only the assignee can flag this task");
+    if (!(meetsFloor && (isAssignee || editor || above))) throw new HttpError(403, "Only the assignee can flag this task");
     data.blockedReason = String(body.blockedReason).trim().slice(0, 2000);
   }
 
   if (body.status !== undefined) {
     const next = body.status === "blocked" ? "in_progress" : body.status;
     if (!COLUMNS.includes(next)) throw new HttpError(422, "Unknown column");
+    if (!meetsFloor) throw new HttpError(403, minRole === "CEO" ? "Only the CEO can move this task" : `Only ${roleName(minRole)}s and above can move this task`);
     if (next === "done" || t.status === "done") {
       if (!(editor || above)) throw new HttpError(403, "Someone ranked above the assignee signs off on Done");
     } else if (!(isAssignee || editor || above)) {
       throw new HttpError(403, t.assignedTo ? "Only the assignee can move this task" : "Pick the task up first");
     }
     data.status = next;
+    if (next === "done") {
+      data.supportRequestedAt = null;
+      data.supportRequestedById = null;
+    }
+  }
+
+  let supportAsked = false;
+  if (body.needsSupport !== undefined) {
+    if (!(meetsFloor && (isAssignee || editor || above))) throw new HttpError(403, "Only the assignee can ask for support");
+    const on = Boolean(body.needsSupport);
+    supportAsked = on && !t.supportRequestedAt;
+    data.supportRequestedAt = on ? t.supportRequestedAt ?? new Date() : null;
+    data.supportRequestedById = on ? t.supportRequestedById ?? me : null;
   }
 
   const updated = await prisma.task.update({ where: { id: t.id }, data, include });
   if (data.status === "done") await audit(null, req, "task.done", { targetLabel: t.title });
+  if (supportAsked) {
+    await audit(null, req, "task.support", { targetLabel: t.title });
+    // Mentors and above get an alert; the client filters by role.
+    broadcastToWorkspace(req.workspace.id, "task.support", { taskId: t.id, title: t.title, by: { id: me, name: req.user.name || req.user.email } });
+  }
   await send(req, res, updated);
 });
 
