@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { brandById, brandsFor, OS } from "@esvyra/shared/devices";
+import { brandById, brandsFor, DEVICE_KINDS, OS } from "@esvyra/shared/devices";
 import { can } from "@esvyra/shared/roles";
 import AppShell from "../../components/app/AppShell.jsx";
 import BrandIcon from "../../components/app/BrandIcon.jsx";
@@ -19,6 +19,9 @@ const STATUS = {
   busy: { label: "In use", tone: "tone--warning" },
   offline: { label: "Offline", tone: "tone--muted" },
 };
+// A device no agent has paired with is only a record; its status is set by hand.
+const PROFILE = { label: "Not paired", tone: "tone--inactive" };
+const CAPABILITY_LABEL = { adb: "ADB", uiautomator: "UIAutomator", xcuitest: "XCUITest", appium: "Appium", screenshots: "Screenshots", installApps: "Installs apps", launchApps: "Launches apps" };
 const seenFmt = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
 
 function seen(iso) {
@@ -43,6 +46,7 @@ function DeviceDialog({ device, workspaceId, onClose, onSaved }) {
   const ref = useRef(null);
   const editing = Boolean(device?.id);
   const [os, setOs] = useState(device?.os ?? "android");
+  const [kind, setKind] = useState(device?.kind ?? "PHYSICAL");
   const [brand, setBrand] = useState(device?.brand ?? "samsung");
   const [model, setModel] = useState(device?.model ?? "");
   const [custom, setCustom] = useState(false);
@@ -77,7 +81,7 @@ function DeviceDialog({ device, workspaceId, onClose, onSaved }) {
     e.preventDefault();
     setBusy(true);
     try {
-      const body = { os, brand, model: model.trim(), name: name.trim() };
+      const body = { os, brand, model: model.trim(), name: name.trim(), kind };
       const r = editing
         ? await api(`/workspaces/${workspaceId}/devices/${device.id}`, { method: "PATCH", body })
         : await api(`/workspaces/${workspaceId}/devices`, { method: "POST", body });
@@ -100,7 +104,7 @@ function DeviceDialog({ device, workspaceId, onClose, onSaved }) {
   return (
     <dialog ref={ref} className="dlg dlg--md" onClose={onClose} aria-labelledby="dev-dlg-title">
       <form className="dlg__body" onSubmit={save}>
-        <h2 id="dev-dlg-title" className="dlg__title">{editing ? `Edit ${device.name}` : "Add a phone"}</h2>
+        <h2 id="dev-dlg-title" className="dlg__title">{editing ? `Edit ${device.name}` : "Add a device"}</h2>
 
         <div className="field">
           <span className="label">Operating system</span>
@@ -110,6 +114,15 @@ function DeviceDialog({ device, workspaceId, onClose, onSaved }) {
                 <BrandIcon id={o.id} size={20} />
                 <span>{o.name}</span>
               </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="field">
+          <span className="label">Type</span>
+          <div className="seg" role="radiogroup" aria-label="Device type">
+            {DEVICE_KINDS.map((k) => (
+              <button key={k.id} type="button" role="radio" aria-checked={kind === k.id} className={kind === k.id ? "is-active" : ""} onClick={() => setKind(k.id)}>{k.name}</button>
             ))}
           </div>
         </div>
@@ -142,9 +155,54 @@ function DeviceDialog({ device, workspaceId, onClose, onSaved }) {
 
         <div className="dlg__actions">
           <button type="button" className="btn-g" onClick={() => ref.current?.close()}>Cancel</button>
-          <button type="submit" className="btn-d" disabled={busy || !model.trim()}>{busy ? "Saving…" : editing ? "Save" : "Add phone"}</button>
+          <button type="submit" className="btn-d" disabled={busy || !model.trim()}>{busy ? "Saving…" : editing ? "Save" : "Add device"}</button>
         </div>
       </form>
+    </dialog>
+  );
+}
+
+const timeFmt = new Intl.DateTimeFormat(undefined, { timeStyle: "short" });
+
+function PairDialog({ device, workspaceId, onClose }) {
+  const ref = useRef(null);
+  const [pairing, setPairing] = useState(null);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    ref.current?.showModal();
+    api(`/workspaces/${workspaceId}/devices/${device.id}/pairing`, { method: "POST" }).then(setPairing).catch((err) => setError(err.message));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const origin = window.location.origin;
+
+  return (
+    <dialog ref={ref} className="dlg dlg--md" onClose={onClose} aria-labelledby="pair-dlg-title">
+      <div className="dlg__body">
+        <h2 id="pair-dlg-title" className="dlg__title">Pair {device.name}</h2>
+        {error ? (
+          <p className="alert alert--error">{error}</p>
+        ) : !pairing ? (
+          <Skeleton h={48} w="60%" />
+        ) : (
+          <>
+            <p className="muted">Enter this code in the Esvyra agent running on the device. It works once and expires at {timeFmt.format(new Date(pairing.expiresAt))}.</p>
+            <code className="serial__code pair-code">{pairing.code}</code>
+            <details className="pair-how">
+              <summary className="small">Pairing from your own agent or script</summary>
+              <p className="small muted">The agent exchanges the code for a device token, then sends a heartbeat every minute with that token. See <code>docs/devices.md</code> in the repository.</p>
+              <pre className="small"><code>{`POST ${origin}/api/agent/pair
+{ "code": "${pairing.code}", "agentVersion": "1.0.0",
+  "osVersion": "Android 15", "screen": { "width": 1080, "height": 2400 } }
+
+POST ${origin}/api/agent/heartbeat
+Authorization: Bearer <token from /pair>`}</code></pre>
+            </details>
+            {device.paired && <p className="small muted">Pairing again replaces the current agent once the new one connects.</p>}
+          </>
+        )}
+        <div className="dlg__actions">
+          <button type="button" className="btn-d" onClick={() => ref.current?.close()}>Done</button>
+        </div>
+      </div>
     </dialog>
   );
 }
@@ -155,6 +213,7 @@ export default function Devices() {
   const [devices, setDevices] = useState(null);
   const [os, setOs] = useState("all");
   const [dialog, setDialog] = useState(null);
+  const [pairing, setPairing] = useState(null);
   const canEdit = workspace && can(workspace.role, "devices.manage");
 
   const load = useCallback(() => {
@@ -190,6 +249,22 @@ export default function Devices() {
     }
   }
 
+  async function unpair(d) {
+    if (!(await confirmAction({ title: `Unpair ${d.name}?`, body: "Its agent token stops working straight away. The device stays listed as not paired.", action: "Unpair", danger: true }))) return;
+    try {
+      const r = await api(`/workspaces/${workspace.id}/devices/${d.id}/unpair`, { method: "POST" });
+      upsert(r.device);
+      toast.info(`${d.name} unpaired`);
+    } catch (err) {
+      toast.error("Couldn't unpair", { body: err.message });
+    }
+  }
+
+  function closePairing() {
+    setPairing(null);
+    load();
+  }
+
   function copy(serial) {
     navigator.clipboard?.writeText(serial).then(() => toast.success("Serial copied"), () => {});
   }
@@ -198,7 +273,7 @@ export default function Devices() {
     <AppShell
       eyebrow={workspace?.name ?? "Devices"}
       title="Devices"
-      actions={canEdit ? <button type="button" className="btn-d" onClick={() => setDialog({})}><Icon name="plus" size={15} /> Add phone</button> : null}
+      actions={canEdit ? <button type="button" className="btn-d" onClick={() => setDialog({})}><Icon name="plus" size={15} /> Add device</button> : null}
     >
       {children}
     </AppShell>
@@ -212,9 +287,9 @@ export default function Devices() {
   return shell(
     <>
       <div className="stat-strip rise">
-        <div><p className="label">Phones</p><strong>{devices.length}</strong></div>
-        <div><p className="label">Online</p><strong>{n((d) => d.status === "online")}</strong></div>
-        <div><p className="label">In use</p><strong>{n((d) => d.status === "busy")}</strong></div>
+        <div><p className="label">Devices</p><strong>{devices.length}</strong></div>
+        <div><p className="label">Paired</p><strong>{n((d) => d.paired)}</strong></div>
+        <div><p className="label">Online now</p><strong>{n((d) => d.state === "online" || d.state === "busy")}</strong></div>
         <div><p className="label">Android / iOS</p><strong>{n((d) => d.os === "android")} / {n((d) => d.os === "ios")}</strong></div>
       </div>
 
@@ -229,14 +304,15 @@ export default function Devices() {
       {devices.length === 0 ? (
         <div className="box empty-hero rise">
           <span className="empty-hero__icon"><Icon name="integrations" size={22} /></span>
-          <h2>No phones yet</h2>
-          <p className="muted">Add the phones your team runs accounts on. Each gets a serial number to label it with.</p>
-          {canEdit ? <button type="button" className="btn-d" onClick={() => setDialog({})}>Add the first phone</button> : <p className="small muted">A Manager or above adds phones.</p>}
+          <h2>No devices yet</h2>
+          <p className="muted">Add the phones and emulators your team works with. Each gets a serial number to label it with, and can pair with an agent so Esvyra sees whether it's online.</p>
+          {canEdit ? <button type="button" className="btn-d" onClick={() => setDialog({})}>Add the first device</button> : <p className="small muted">A Manager or above adds devices.</p>}
         </div>
       ) : (
         <div className="device-grid">
           {shown.map((d, i) => {
-            const s = STATUS[d.status] ?? STATUS.offline;
+            const s = d.state === "profile" ? PROFILE : STATUS[d.state] ?? STATUS.offline;
+            const caps = Object.entries(d.capabilities ?? {}).filter(([, on]) => on).map(([k]) => CAPABILITY_LABEL[k] ?? k);
             return (
               <article key={d.id} className="dcard rise" style={{ "--i": i }}>
                 <div className="dcard__head">
@@ -245,7 +321,8 @@ export default function Devices() {
                     <h2 className="dcard__name" title={d.name}>{d.name}</h2>
                     <p className="dcard__model">
                       <span>{brandById(d.brand)?.name ?? "Other"} · {d.model || "Unknown model"}</span>
-                      <span className="dcard__os">{d.os === "ios" ? "iOS" : "Android"}</span>
+                      <span className="dcard__os">{d.os === "ios" ? "iOS" : "Android"}{d.osVersion ? ` (${d.osVersion})` : ""}</span>
+                      {d.kind === "VIRTUAL" && <span className="dcard__os">Emulator</span>}
                     </p>
                   </div>
                   <span className={`tone ${s.tone} dcard__status`}>{s.label}</span>
@@ -255,8 +332,17 @@ export default function Devices() {
                     <code>{d.serial || "No serial"}</code>
                     <Icon name="copy" size={13} />
                   </button>
-                  <p className="dcard__seen small muted">{seen(d.lastSeenAt)}</p>
+                  <p className="dcard__seen small muted">{d.paired ? seen(d.lastSeenAt) : "Status set by hand"}</p>
                 </div>
+                {d.paired ? (
+                  <p className="small muted dcard__agent">
+                    Agent {d.agentVersion || "unknown version"}
+                    {d.screen && <> · {d.screen.width} × {d.screen.height}</>}
+                    {caps.length > 0 && <> · {caps.join(", ")}</>}
+                  </p>
+                ) : (
+                  <p className="small muted dcard__agent">No agent paired, so Esvyra can't see or reach this device.</p>
+                )}
                 {d.models?.length > 0 && (
                   <p className="dcard__models">
                     <span className="label">Models</span>
@@ -270,13 +356,20 @@ export default function Devices() {
                 )}
                 {canEdit && (
                   <div className="dcard__actions">
-                    <Select
-                      size="sm"
-                      ariaLabel={`Status of ${d.name}`}
-                      value={d.status}
-                      onChange={(v) => setStatus(d, v)}
-                      options={Object.entries(STATUS).map(([value, x]) => ({ value, label: x.label, icon: <span className={`status-dot status-dot--${value}`} /> }))}
-                    />
+                    {d.paired ? (
+                      <button type="button" className="btn-q" onClick={() => unpair(d)}>Unpair</button>
+                    ) : (
+                      <>
+                        <Select
+                          size="sm"
+                          ariaLabel={`Status of ${d.name}`}
+                          value={d.status}
+                          onChange={(v) => setStatus(d, v)}
+                          options={Object.entries(STATUS).map(([value, x]) => ({ value, label: x.label, icon: <span className={`status-dot status-dot--${value}`} /> }))}
+                        />
+                        <button type="button" className="btn-q" onClick={() => setPairing(d)}>Pair</button>
+                      </>
+                    )}
                     <button type="button" className="btn-q" onClick={() => setDialog(d)}>Edit</button>
                     <button type="button" className="btn-q" onClick={() => remove(d)} aria-label={`Remove ${d.name}`}><Icon name="trash" size={13} /></button>
                   </div>
@@ -287,6 +380,7 @@ export default function Devices() {
         </div>
       )}
 
+      {pairing && <PairDialog device={pairing} workspaceId={workspace.id} onClose={closePairing} />}
       {dialog && <DeviceDialog device={dialog} workspaceId={workspace.id} onClose={() => setDialog(null)} onSaved={upsert} />}
     </>,
   );

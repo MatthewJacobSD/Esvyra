@@ -71,3 +71,9 @@
 .dcard__model-chip:hover { border-color: var(--gold); }
 .dcard__model-face { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; overflow: hidden; font-size: 0.62rem; background: color-mix(in srgb, var(--gold) 25%, var(--ink-2)); }
 .dcard__model-face img { width: 100%; height: 100%; object-fit: cover; }
+
+/* Pairing and agent details */
+.dcard__agent { margin: -0.4rem 0 0; }
+.pair-code { display: block; margin: 0.9rem 0; font-size: 1.6rem; letter-spacing: 0.18em; text-align: center; }
+.pair-how { margin-top: 0.6rem; }
+.pair-how pre { overflow-x: auto; padding: 0.7rem 0.8rem; border: 1px solid var(--line); border-radius: var(--r); background: var(--wash); }

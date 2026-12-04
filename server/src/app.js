@@ -14,7 +14,7 @@ import { team } from "./routes/team.js";
 import { scheduler, schedulerMedia } from "./routes/scheduler.js";
 import { tasks } from "./routes/tasks.js";
 import { creators } from "./routes/creators.js";
-import { devices } from "./routes/devices.js";
+import { agent, devices } from "./routes/devices.js";
 import { chat } from "./routes/chat.js";
 import { integrations } from "./routes/integrations.js";
 import { accountCallback, accounts } from "./routes/accounts.js";
@@ -98,6 +98,7 @@ export function createApp() {
   app.use("/api/scheduler/media", schedulerMedia);
   app.use("/api/drive", driveCallback);
   app.use("/api/accounts", accountCallback);
+  app.use("/api/agent", agent);
   app.use("/api/files", files);
   app.use("/api", account);
 

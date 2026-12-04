@@ -36,3 +36,40 @@ export function makeSerial(brandId, date = new Date(), random = Math.random) {
   for (let i = 0; i < 5; i++) tail += ALPHABET[Math.floor(random() * ALPHABET.length)];
   return `ESV-${code}-${yymm}-${tail}`;
 }
+
+// ---------- Device identity and agents ----------
+
+export const DEVICE_KINDS = [
+  { id: "PHYSICAL", name: "Physical phone" },
+  { id: "VIRTUAL", name: "Emulator or simulator" },
+];
+
+// A paired device that hasn't sent a heartbeat for this long counts as offline.
+export const STALE_AFTER_MS = 3 * 60_000;
+export const PAIRING_TTL_MINUTES = 15;
+
+// 8 characters, shown as XXXX-XXXX. Same alphabet as serials.
+export function makePairingCode(random = Math.random) {
+  let code = "";
+  for (let i = 0; i < 8; i++) code += ALPHABET[Math.floor(random() * ALPHABET.length)];
+  return `${code.slice(0, 4)}-${code.slice(4)}`;
+}
+
+// What people type: any case, with or without the dash, O for 0, I or L for 1.
+export function normalizePairingCode(input) {
+  return String(input ?? "")
+    .toUpperCase()
+    .replace(/[\s-]/g, "")
+    .replace(/O/g, "0")
+    .replace(/[IL]/g, "1");
+}
+
+// How the app should describe a device right now.
+//   profile  never paired: a record only, status set by hand
+//   online / busy / offline  from the paired agent's heartbeats
+export function deviceState(device, now = new Date()) {
+  if (!device.pairedAt) return "profile";
+  const seen = device.lastSeenAt ? new Date(device.lastSeenAt).getTime() : 0;
+  if (now.getTime() - seen > STALE_AFTER_MS) return "offline";
+  return device.status === "busy" ? "busy" : "online";
+}
