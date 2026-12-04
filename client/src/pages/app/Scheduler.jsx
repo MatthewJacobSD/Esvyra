@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { can } from "@esvyra/shared/roles";
 import {
   DEFAULT_AI_LABEL,
   isValidTimeZone,
@@ -9,6 +10,7 @@ import {
 import AppShell from "../../components/app/AppShell.jsx";
 import { AreaChart, BarList } from "../../components/app/charts.jsx";
 import Icon from "../../components/app/icons.jsx";
+import Select from "../../components/app/Select.jsx";
 import { useMe } from "../../components/app/useMe.js";
 import { toast } from "../../components/feedback/toast.js";
 import { api } from "../../lib/api.js";
@@ -223,7 +225,9 @@ function SourceCard({ brand, report, setup }) {
   );
 }
 
-function PublisherCard({ brand, setup }) {
+function PublisherCard({ brand, setup, accounts, onLinkAccount, linking }) {
+  const instagramAccounts = (accounts ?? []).filter((a) => a.provider === "instagram");
+  const linked = instagramAccounts.find((a) => a.id === brand.accountId);
   const p = setup.publishers[brand.publisher];
   return (
     <section className="box" aria-labelledby="pub-title">
@@ -242,6 +246,29 @@ function PublisherCard({ brand, setup }) {
         <dt>Posts to</dt><dd>{brand.networks.map((n) => NETWORK_LABEL[n]).join(" + ")}</dd>
         {brand.publisher === "METRICOOL" && (<><dt>Metricool brand</dt><dd><code>{brand.metricoolBlogId ?? "Not set"}</code></dd></>)}
         {brand.publisher === "META" && (<><dt>Facebook Page id</dt><dd><code>{brand.metaPageId ?? "Not set"}</code></dd></>)}
+        {brand.publisher === "META" && brand.networks.includes("instagram") && accounts && (
+          <>
+            <dt>Instagram account</dt>
+            <dd>
+              {onLinkAccount ? (
+                <Select
+                  size="sm"
+                  ariaLabel="Instagram account for this brand"
+                  value={brand.accountId ?? ""}
+                  disabled={linking}
+                  onChange={(v) => onLinkAccount(v || null)}
+                  options={[
+                    { value: "", label: brand.metaPageId ? "Server token, via the Facebook Page" : "None" },
+                    ...instagramAccounts.map((a) => ({ value: a.id, label: `@${a.username}${a.status === "CONNECTED" ? "" : " (needs reconnect)"}` })),
+                  ]}
+                />
+              ) : (
+                linked ? `@${linked.username}` : "Server token, via the Facebook Page"
+              )}
+              {!instagramAccounts.length && <span className="small muted"> <Link to="/app/accounts">Connect an account</Link></span>}
+            </dd>
+          </>
+        )}
         <dt>AI label</dt><dd>{brand.aiGenerated ? <span className="tone tone--info">On</span> : <span className="tone tone--muted">Off</span>}</dd>
       </dl>
       <p className="sched-policy">
@@ -344,6 +371,7 @@ export default function Scheduler() {
   const [busy, setBusy] = useState("");
   const [report, setReport] = useState(null);
   const [livePlan, setLivePlan] = useState(null);
+  const [accounts, setAccounts] = useState(null);
 
   // Use the workspace's own brands when the API has some; otherwise stay on samples.
   useEffect(() => {
@@ -354,6 +382,7 @@ export default function Scheduler() {
         setLive(data);
         setBrands(data.brands);
         setPicked(data.brands[0].id);
+        return api(`/workspaces/${workspace.id}/accounts`).then((a) => setAccounts(a.accounts));
       })
       .catch(() => {});
   }, [workspace?.id]);
@@ -402,6 +431,19 @@ export default function Scheduler() {
       toast.success("Cadence saved");
     } catch (e) {
       toast.error("Couldn't save the cadence", { body: e.message });
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function linkAccount(accountId) {
+    setBusy("account");
+    try {
+      const { brand: saved } = await api(`${base}/brands/${brand.id}`, { method: "PATCH", body: { accountId } });
+      setBrands((bs) => bs.map((b) => (b.id === saved.id ? { ...b, ...saved } : b)));
+      toast.success(accountId ? "Instagram account linked" : "Instagram account unlinked", { body: accountId ? "Instagram posts for this brand use that account's own sign-in." : "Instagram posts go through the server token and the Facebook Page." });
+    } catch (e) {
+      toast.error("Couldn't link the account", { body: e.message });
     } finally {
       setBusy("");
     }
@@ -513,7 +555,7 @@ export default function Scheduler() {
 
       <div className="sched-split">
         <SourceCard brand={brand} report={report} setup={setup} />
-        <PublisherCard brand={brand} setup={setup} />
+        <PublisherCard brand={brand} setup={setup} accounts={live ? accounts : null} onLinkAccount={live && workspace && can(workspace.role, "scheduler.publish") ? linkAccount : null} linking={busy === "account"} />
       </div>
 
       <Overview brands={brands} picked={brand.id} />

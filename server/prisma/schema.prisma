@@ -103,6 +103,7 @@ model Workspace {
   drive        DriveConnection?
   integrations IntegrationConnection[]
   socialBrands SocialBrand[]
+  externalAccounts ExternalAccount[]
 
   @@map("workspaces")
 }
@@ -129,6 +130,7 @@ model User {
   auditEvents      AuditEvent[]      @relation("AuditActor")
   driveConnections DriveConnection[]
   integrationsConnected IntegrationConnection[]
+  externalAccountsConnected ExternalAccount[]
 
   @@map("users")
 }
@@ -250,6 +252,9 @@ model SocialBrand {
   sheetRange     String           @default("A2:B")
   metricoolBlogId String?
   metaPageId     String?
+  // An Instagram account connected in Accounts. When set and connected, the Meta
+  // publisher posts to Instagram with this account's own token.
+  accountId      String?          @db.Uuid
   cadence        Json
   aiGenerated    Boolean          @default(false)
   aiLabel        String           @default("Made with AI")
@@ -260,10 +265,12 @@ model SocialBrand {
   updatedAt      DateTime         @updatedAt
 
   workspace  Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  account    ExternalAccount? @relation(fields: [accountId], references: [id], onDelete: SetNull)
   posts      SocialPost[]
   automation CreatorAutomation?
 
   @@index([workspaceId])
+  @@index([accountId])
   @@map("social_brands")
 }
 
@@ -544,4 +551,66 @@ model IntegrationConnection {
 
   @@unique([workspaceId, provider])
   @@map("integration_connections")
+}
+
+// ---------- External accounts ----------
+
+// Connection state of an external account. Only CONNECTED accounts are used.
+enum AccountStatus {
+  PENDING      // added, not authorised yet
+  CONNECTED
+  EXPIRED      // token past expiry, or a refresh failed
+  REVOKED      // the provider says access was removed
+  ERROR        // the last check failed for another reason
+  DISCONNECTED // someone disconnected it in Esvyra
+}
+
+// A real account on an external app (an Instagram professional account, later
+// a Facebook Page, TikTok or YouTube channel), authorised on its own. A
+// workspace can hold many per provider. Not the same thing as a Creator, which
+// is an AI model persona, or an IntegrationConnection, which is provider config.
+model ExternalAccount {
+  id             String        @id @default(uuid()) @db.Uuid
+  workspaceId    String        @db.Uuid
+  provider       String
+  externalId     String
+  username       String        @default("")
+  displayName    String        @default("")
+  avatarUrl      String        @default("")
+  authType       String        @default("oauth")
+  status         AccountStatus @default(PENDING)
+  scopes         String[]      @default([])
+  tokenExpiresAt DateTime?
+  lastVerifiedAt DateTime?
+  lastRefreshedAt DateTime?
+  lastSyncedAt   DateTime?
+  lastError      String?
+  meta           Json          @default("{}")
+  connectedById  String?       @db.Uuid
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  workspace   Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  connectedBy User?              @relation(fields: [connectedById], references: [id], onDelete: SetNull)
+  credential  AccountCredential?
+  brands      SocialBrand[]
+
+  @@unique([workspaceId, provider, externalId])
+  @@index([workspaceId, status])
+  @@index([status, tokenExpiresAt])
+  @@index([connectedById])
+  @@map("external_accounts")
+}
+
+// Tokens for an external account, encrypted with lib/secrets.js. Kept in their
+// own table so no account query selects them by accident. Never sent to the app.
+model AccountCredential {
+  accountId    String   @id @db.Uuid
+  accessToken  String
+  refreshToken String?
+  updatedAt    DateTime @updatedAt
+
+  account ExternalAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@map("account_credentials")
 }

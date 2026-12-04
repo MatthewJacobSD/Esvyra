@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { providerById } from "@esvyra/shared/accounts";
 import { can } from "@esvyra/shared/roles";
 import { prisma } from "../db.js";
 import { requireMember, requireUser } from "../lib/auth.js";
@@ -15,11 +16,13 @@ export const integrations = Router({ mergeParams: true });
 integrations.use(requireUser, requireMember());
 
 integrations.get("/", async (req, res) => {
-  const [rows, drive, scheduleSync] = await Promise.all([
+  const [rows, drive, scheduleSync, accountCounts] = await Promise.all([
     prisma.integrationConnection.findMany({ where: { workspaceId: req.workspace.id }, include: { connectedBy: true } }),
     prisma.driveConnection.findUnique({ where: { workspaceId: req.workspace.id } }),
     scheduleSyncState(req.workspace.id),
+    prisma.externalAccount.groupBy({ by: ["provider"], where: { workspaceId: req.workspace.id, status: "CONNECTED" }, _count: true }),
   ]);
+  const accountsBy = new Map(accountCounts.map((r) => [r.provider, r._count]));
   const byId = new Map(rows.map((r) => [r.provider, r]));
   const manager = can(req.membership.role, "integrations.manage");
   res.json({
@@ -41,6 +44,8 @@ integrations.get("/", async (req, res) => {
         // Variable names, never values, and only for people who can act on them.
         missing: manager && !configured ? missingEnv(i) : [],
         ...(i.id === "google-drive" ? { scheduleSync } : {}),
+        // Providers whose accounts are connected one by one on the Accounts page.
+        ...(providerById(i.id) ? { accounts: accountsBy.get(i.id) ?? 0 } : {}),
       };
     }),
   });

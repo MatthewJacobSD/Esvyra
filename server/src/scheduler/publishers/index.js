@@ -1,4 +1,4 @@
-import { metaConfigured, publishWithMeta } from "./meta.js";
+import { metaUsable, publishWithMeta } from "./meta.js";
 import { metricoolConfigured, metricoolStatus, PublishError, scheduleWithMetricool } from "./metricool.js";
 
 export { PublishError };
@@ -9,7 +9,7 @@ export { PublishError };
 export const PUBLISHERS = {
   DRY_RUN: { label: "Dry run", handsOffEarly: false, configured: () => true },
   METRICOOL: { label: "Metricool", handsOffEarly: true, configured: () => metricoolConfigured },
-  META: { label: "Meta Graph API", handsOffEarly: false, configured: () => metaConfigured },
+  META: { label: "Meta Graph API", handsOffEarly: false, configured: metaUsable },
 };
 
 export async function handOff(brand, args) {

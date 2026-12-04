@@ -38,6 +38,7 @@ Added from Aries parity work:
 - Payouts
 - Organisations (hierarchy + members)
 - Devices (registration, heartbeat, status)
+- External accounts (Instagram via Business Login for Instagram; per-account tokens, refresh, brand linking)
 - Realtime chat (rooms, messages, WebSocket broadcast)
 - Legal pages (privacy, terms, cookies, data deletion)
 - Security headers + CSRF origin checks
@@ -47,9 +48,9 @@ Added from Aries parity work:
 ## 4. Data model
 
 Prisma models:
-Workspace, User, Membership, Invite, Submission, DriveConnection, AuditEvent, SocialBrand, SocialPost, Campaign, Task, Creator, Payout, Organisation, OrganisationMember, Device, ChatRoom, ChatRoomMember, ChatMessage
+Workspace, User, Membership, Invite, Submission, DriveConnection, AuditEvent, SocialBrand, SocialPost, Campaign, Task, Creator, Payout, Organisation, OrganisationMember, Device, CreatorDevice, CreatorAutomation, ChatRoom, ChatRoomMember, ChatMessage, IntegrationConnection, ExternalAccount, AccountCredential
 
-Migrations applied through `20261203260000_chat`.
+Migrations through `20261204140000_external_accounts`.
 
 ## 5. Security review
 
@@ -58,6 +59,7 @@ Migrations applied through `20261203260000_chat`.
 - Security headers: X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy, CSP (Vercel)
 - CSRF origin checks on POST/PUT/PATCH/DELETE under `/api`
 - Signed, expiring media links for scheduler posts
+- External account tokens encrypted (AES-256-GCM) in `account_credentials`, never returned by the API
 - RLS enabled on all custom tables
 - No secrets in client bundle (only public Supabase keys)
 
@@ -81,7 +83,8 @@ Consistent 5-colour tag system across the app:
 
 - Chat UI is functional but minimal (no typing indicators, read receipts, or file attachments)
 - Realtime presence/typing not implemented
-- Device management is basic (no mobile agent integration)
+- Device management is basic: no agent authentication yet (`deviceToken` is unused; heartbeat uses the user session)
+- External accounts cover Instagram only; Facebook Pages still use the server token
 - Organisations are standalone (not yet wired into workspace tenancy)
 - No comprehensive E2E/a11y suite beyond smoke test
 - Some pages use demo/sample data (Dashboard, Clients, Revenue, Automations)
@@ -94,7 +97,7 @@ Consistent 5-colour tag system across the app:
 Client routes:
 /, /about, /login, /signup, /forgot-password, /reset-password, /privacy, /terms, /cookies, /data-deletion,
 /app, /app/clients, /app/campaigns, /app/tasks, /app/creators, /app/payouts, /app/organisations, /app/devices,
-/app/chat, /app/onboarding, /app/automations, /app/scheduler, /app/revenue, /app/integrations, /app/submissions,
+/app/chat, /app/accounts, /app/onboarding, /app/automations, /app/scheduler, /app/revenue, /app/integrations, /app/submissions,
 /app/team, /app/workspace, /app/profile
 
 Server API routes:
@@ -102,6 +105,7 @@ Server API routes:
 /api/workspaces/:id/billing, /api/workspaces/:id/drive, /api/workspaces/:id/submissions,
 /api/workspaces/:id/campaigns, /api/workspaces/:id/tasks, /api/workspaces/:id/creators,
 /api/workspaces/:id/payouts, /api/workspaces/:id/organisations, /api/workspaces/:id/devices,
+/api/workspaces/:id/accounts, /api/accounts/callback/:provider, /api/workspaces/:id/integrations,
 /api/workspaces/:id/chat, /api/workspaces/:id/scheduler, /api/scheduler/media,
 /api/workspaces/:id, /api/drive, /api/files, /api/organisations, /ws
 

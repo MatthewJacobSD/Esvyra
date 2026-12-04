@@ -1,3 +1,4 @@
+import { publishBlocker } from "@esvyra/shared/accounts";
 import { automationStages, contentBlock, normalizeSettings } from "@esvyra/shared/modelAutomation";
 import { mediaKind } from "@esvyra/shared/scheduler";
 import { prisma } from "../db.js";
@@ -17,7 +18,14 @@ const integrationIds = new Set(INTEGRATIONS.map((i) => i.id));
 // For Meta, the brand's networks (instagram / facebook) must each be turned on in Integrations.
 async function integrationState(workspaceId, brand) {
   if (!brand || brand.publisher !== "META") return { name: null, connected: true };
-  const needed = brand.networks.filter((id) => integrationIds.has(id));
+  let needed = brand.networks.filter((id) => integrationIds.has(id));
+  // Instagram through a connected account needs that account, not the workspace switch.
+  if (brand.accountId && needed.includes("instagram")) {
+    const account = await prisma.externalAccount.findUnique({ where: { id: brand.accountId } });
+    const blocker = publishBlocker(account);
+    if (blocker) return { name: account?.username ? `@${account.username}` : "the linked Instagram account", connected: false, text: blocker };
+    needed = needed.filter((id) => id !== "instagram");
+  }
   if (!needed.length) return { name: null, connected: true };
   const rows = await prisma.integrationConnection.findMany({ where: { workspaceId, provider: { in: needed } }, select: { provider: true } });
   const on = new Set(rows.map((r) => r.provider));
@@ -45,6 +53,7 @@ export async function describe(creator) {
     publisherConfigured: brand ? PUBLISHERS[brand.publisher].configured() : false,
     integrationConnected: integ.connected,
     integrationName: integ.name,
+    integrationText: integ.text,
     devices,
     lastRunAt: auto?.lastRunAt ?? null,
     lastResult: auto?.lastResult ?? null,

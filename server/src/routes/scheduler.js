@@ -43,6 +43,7 @@ function brandInput(body, { partial }) {
   str("metricoolBlogId", { max: 40, re: /^\d+$/ });
   str("metaPageId", { max: 40, re: /^\d+$/ });
   str("aiLabel", { max: 40 });
+  str("accountId", { max: 36, re: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i });
   if (body.publisher !== undefined) {
     if (!PUBLISHERS[body.publisher]) throw new HttpError(422, "publisher must be DRY_RUN, METRICOOL or META");
     out.publisher = body.publisher;
@@ -69,6 +70,14 @@ function brandInput(body, { partial }) {
   return out;
 }
 
+// A brand can only link an Instagram account from its own workspace.
+async function checkAccount(req, data) {
+  if (data.accountId === undefined || data.accountId === null) return;
+  const a = await prisma.externalAccount.findFirst({ where: { id: data.accountId, workspaceId: req.workspace.id }, select: { provider: true } });
+  if (!a) throw new HttpError(422, "That account isn't in this workspace");
+  if (a.provider !== "instagram") throw new HttpError(422, "Only Instagram accounts can be linked to a brand");
+}
+
 async function loadBrand(req) {
   const brand = await prisma.socialBrand.findFirst({ where: { id: req.params.brandId, workspaceId: req.workspace.id } });
   if (!brand) throw new HttpError(404, "Brand not found");
@@ -87,6 +96,7 @@ function brandDto(b, stats = {}) {
     sheetRange: b.sheetRange,
     metricoolBlogId: b.metricoolBlogId,
     metaPageId: b.metaPageId,
+    accountId: b.accountId,
     cadence: cadenceOf(b),
     aiGenerated: b.aiGenerated,
     aiLabel: b.aiLabel,
@@ -131,6 +141,7 @@ scheduler.get("/", async (req, res) => {
 
 scheduler.post("/brands", canEdit, async (req, res) => {
   const data = brandInput(req.body ?? {}, { partial: false });
+  await checkAccount(req, data);
   const brand = await prisma.socialBrand.create({
     data: { cadence: DEFAULT_CADENCE, ...data, workspaceId: req.workspace.id },
   });
@@ -140,6 +151,7 @@ scheduler.post("/brands", canEdit, async (req, res) => {
 scheduler.patch("/brands/:brandId", canEdit, async (req, res) => {
   const brand = await loadBrand(req);
   const data = brandInput(req.body ?? {}, { partial: true });
+  await checkAccount(req, data);
   if (data.cadence && !isValidTimeZone(data.cadence.timezone)) throw new HttpError(422, "Time zone is not recognised.");
   const updated = await prisma.socialBrand.update({ where: { id: brand.id }, data });
   res.json({ brand: brandDto(updated) });
