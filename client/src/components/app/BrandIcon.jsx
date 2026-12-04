@@ -74,17 +74,6 @@ function isNeutral(hex) {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.2;
 }
 
-function OneDrive({ size }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
-      <path fill="#0364B8" d="M14.5 15.5l4.9-4.7A6.2 6.2 0 0 0 9.3 8.2l.1.1z" />
-      <path fill="#0078D4" d="M9.4 8.3A5 5 0 0 0 6.7 7.5a5 5 0 0 0-4.4 7.4l7.2 3z" />
-      <path fill="#1490DF" d="M19.4 10.8h-.4a4.4 4.4 0 0 0-1.8.4l-2.7 1.1 3 3.8 5.4 2.5a3.9 3.9 0 0 0-3.5-7.8z" />
-      <path fill="#28A8EA" d="M2.3 14.9A5 5 0 0 0 6.7 17.5h12.7a3.9 3.9 0 0 0 3.5-2.4l-8.4-5z" />
-    </svg>
-  );
-}
-
 function Slack({ size }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
@@ -96,7 +85,7 @@ function Slack({ size }) {
   );
 }
 
-const CUSTOM = { onedrive: OneDrive, slack: Slack };
+const CUSTOM = { slack: Slack };
 
 export function hasBrandIcon(id) {
   return Boolean(SI[id] || CUSTOM[id]);

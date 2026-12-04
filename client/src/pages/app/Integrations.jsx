@@ -10,6 +10,8 @@ import { api } from "../../lib/api.js";
 import { Link, navigate } from "../../lib/router.jsx";
 import { useSession } from "../../lib/useSession.js";
 
+const syncedFmt = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
+
 const FILTERS = [
   { id: "all", label: "All" },
   { id: "connected", label: "Connected" },
@@ -41,17 +43,6 @@ export default function Integrations() {
   }, [workspace?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(load, [load]);
-
-  // Coming back from Microsoft sign-in.
-  useEffect(() => {
-    const p = new URLSearchParams(window.location.search);
-    const status = p.get("onedrive");
-    if (!status) return;
-    if (status === "connected") toast.success("OneDrive connected", { body: "Post schedules now sync to Apps › Esvyra in OneDrive." });
-    else if (status === "error") toast.error("OneDrive didn't connect", { body: p.get("message") ?? "Try again." });
-    else toast.info("OneDrive connection cancelled");
-    navigate("/app/integrations", { replace: true });
-  }, []);
 
   const list = data?.integrations ?? [];
   const counts = useMemo(() => {
@@ -96,13 +87,14 @@ export default function Integrations() {
     }
   }
 
-  async function syncOneDrive() {
-    setBusy("onedrive-sync");
+  async function syncSchedule() {
+    setBusy("schedule-sync");
     try {
-      const r = await api(`/workspaces/${workspace.id}/integrations/onedrive/sync`, { method: "POST" });
-      toast.success("Schedule synced to OneDrive", { body: `${r.brands} ${r.brands === 1 ? "brand" : "brands"} written to Apps › Esvyra › Post scheduler.` });
+      const r = await api(`/workspaces/${workspace.id}/integrations/google-drive/sync-schedule`, { method: "POST" });
+      toast.success("Schedule synced to Google Drive", { body: `${r.brands} ${r.brands === 1 ? "brand" : "brands"} written to the Post scheduler folder.` });
+      load();
     } catch (err) {
-      toast.error("OneDrive sync failed", { body: err.message });
+      toast.error("Google Drive sync failed", { body: err.message });
     } finally {
       setBusy("");
     }
@@ -154,6 +146,14 @@ export default function Integrations() {
                   <h3 className="integ__name">{i.name}</h3>
                   <p className="integ__desc">{i.description}</p>
                   {i.connected && i.account && <p className="integ__account"><Icon name="profile" size={13} /> {i.account}</p>}
+                  {i.id === "google-drive" && i.connected && (
+                    <p className="integ__account">
+                      <Icon name="calendar" size={13} />{" "}
+                      {i.scheduleSync?.lastSyncedAt
+                        ? <>Schedule synced {syncedFmt.format(new Date(i.scheduleSync.lastSyncedAt))}{i.scheduleSync.folderUrl && <> · <a href={i.scheduleSync.folderUrl} target="_blank" rel="noreferrer">Open folder</a></>}</>
+                        : "Post schedule syncs here after every change"}
+                    </p>
+                  )}
 
                   {s === "setup" && data.canManage && (
                     <div className="integ__setup">
@@ -170,9 +170,9 @@ export default function Integrations() {
                   )}
 
                   <div className="integ__foot">
-                    {i.id === "onedrive" && i.connected && (
-                      <button type="button" className="btn-g btn-sm" onClick={syncOneDrive} disabled={busy === "onedrive-sync"}>
-                        {busy === "onedrive-sync" ? "Syncing…" : "Sync now"}
+                    {i.id === "google-drive" && i.connected && (
+                      <button type="button" className="btn-q btn-sm" onClick={syncSchedule} disabled={busy === "schedule-sync"}>
+                        {busy === "schedule-sync" ? "Syncing…" : "Sync schedule"}
                       </button>
                     )}
                     {i.id === "google-drive" ? (

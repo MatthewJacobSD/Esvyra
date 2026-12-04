@@ -1,5 +1,4 @@
 import { driveConfigured } from "./drive.js";
-import { onedriveConfigured } from "./onedrive.js";
 
 // Every integration Esvyra offers. An integration can only be turned on once
 // the server has the keys it needs (`env`). Until then it shows as
@@ -7,10 +6,9 @@ import { onedriveConfigured } from "./onedrive.js";
 //
 // kind:
 //   key    server-wide API key; connecting just turns it on for the workspace
-//   oauth  someone signs in to the provider (Drive, OneDrive)
+//   oauth  someone signs in to the provider (Drive)
 export const INTEGRATIONS = [
-  { id: "google-drive", name: "Google Drive", category: "Storage", kind: "oauth", env: ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "DRIVE_TOKEN_KEY"], configured: driveConfigured, description: "Approved uploads land in a team folder." },
-  { id: "onedrive", name: "OneDrive", category: "Storage", kind: "oauth", env: ["MICROSOFT_CLIENT_ID", "MICROSOFT_CLIENT_SECRET", "DRIVE_TOKEN_KEY"], configured: onedriveConfigured, description: "Keeps a copy of every post schedule in OneDrive." },
+  { id: "google-drive", name: "Google Drive", category: "Storage", kind: "oauth", env: ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "DRIVE_TOKEN_KEY"], configured: driveConfigured, description: "Approved uploads and the post schedule land in a team folder." },
   { id: "dropbox", name: "Dropbox", category: "Storage", kind: "key", env: ["DROPBOX_ACCESS_TOKEN"], description: "Pull finished media from a shared Dropbox folder." },
   { id: "instagram", name: "Instagram", category: "Social", kind: "key", env: ["META_APP_ID", "META_APP_SECRET"], description: "Publish posts and reels, read reach." },
   { id: "facebook", name: "Facebook Pages", category: "Social", kind: "key", env: ["META_APP_ID", "META_APP_SECRET"], description: "Publish to Pages you manage." },

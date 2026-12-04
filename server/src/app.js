@@ -16,7 +16,7 @@ import { tasks } from "./routes/tasks.js";
 import { creators } from "./routes/creators.js";
 import { devices } from "./routes/devices.js";
 import { chat } from "./routes/chat.js";
-import { integrations, onedriveCallback } from "./routes/integrations.js";
+import { integrations } from "./routes/integrations.js";
 import { toOrigin } from "./lib/appUrl.js";
 
 // The built React app. Present after `npm run build`; absent in local dev,
@@ -95,7 +95,6 @@ export function createApp() {
   app.use("/api/workspaces/:workspaceId", team);
   app.use("/api/scheduler/media", schedulerMedia);
   app.use("/api/drive", driveCallback);
-  app.use("/api/onedrive", onedriveCallback);
   app.use("/api/files", files);
   app.use("/api", account);
 

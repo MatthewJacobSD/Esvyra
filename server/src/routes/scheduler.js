@@ -5,7 +5,7 @@ import { prisma } from "../db.js";
 import { requireMember, requireUser } from "../lib/auth.js";
 import { HttpError } from "../lib/errors.js";
 import { requirePermission } from "../lib/permissions.js";
-import { queueOneDriveSync } from "./integrations.js";
+import { queueScheduleSync } from "../lib/scheduleSync.js";
 import { downloadFile, googleConfigured, googleServiceEmail } from "../scheduler/google.js";
 import { mediaUrlsConfigured, verifyMediaSignature } from "../scheduler/media.js";
 import { PUBLISHERS } from "../scheduler/publishers/index.js";
@@ -153,7 +153,7 @@ scheduler.delete("/brands/:brandId", canEdit, async (req, res) => {
 
 scheduler.post("/brands/:brandId/sync", canEdit, async (req, res) => {
   res.json({ report: await syncBrand(await loadBrand(req)) });
-  queueOneDriveSync(req.workspace.id);
+  queueScheduleSync(req.workspace.id);
 });
 
 scheduler.get("/brands/:brandId/posts", async (req, res) => {
@@ -178,7 +178,7 @@ scheduler.post("/brands/:brandId/plan", async (req, res) => {
 
 scheduler.post("/brands/:brandId/schedule", canEdit, async (req, res) => {
   res.json(await scheduleBrand(await loadBrand(req), { limit: Number(req.body?.limit) || 200 }));
-  queueOneDriveSync(req.workspace.id);
+  queueScheduleSync(req.workspace.id);
 });
 
 async function loadPost(req) {
@@ -193,7 +193,7 @@ scheduler.post("/posts/:postId/skip", canEdit, async (req, res) => {
   if (!["QUEUED", "SCHEDULED", "FAILED"].includes(post.status)) throw new HttpError(409, "Only queued, scheduled or failed posts can be skipped.");
   await prisma.socialPost.update({ where: { id: post.id }, data: { status: "SKIPPED", scheduledFor: null } });
   res.json({ ok: true, alsoRemoveIn: post.externalId && post.status === "SCHEDULED" ? "Metricool" : null });
-  queueOneDriveSync(req.workspace.id);
+  queueScheduleSync(req.workspace.id);
 });
 
 // Put a failed or skipped post back in the queue for the next schedule run.
@@ -202,7 +202,7 @@ scheduler.post("/posts/:postId/requeue", canEdit, async (req, res) => {
   if (!["FAILED", "SKIPPED"].includes(post.status)) throw new HttpError(409, "Only failed or skipped posts can go back in the queue.");
   await prisma.socialPost.update({ where: { id: post.id }, data: { status: "QUEUED", scheduledFor: null, attempts: 0, error: null, externalId: null } });
   res.json({ ok: true });
-  queueOneDriveSync(req.workspace.id);
+  queueScheduleSync(req.workspace.id);
 });
 
 // Public but signed: Metricool and Meta fetch a post's media from here.
