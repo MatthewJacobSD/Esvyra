@@ -82,3 +82,44 @@
 }
 @media (hover: none) { .tcard__tools { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .tcard, .board__col { transition: none; } .tcard.is-dragging { transform: none; } }
+
+/* Role floor */
+.tcard[aria-disabled="true"] { cursor: default; }
+.tcard__min { display: inline-flex; align-items: center; gap: 3px; }
+.tcard__min.is-locked { border-color: color-mix(in srgb, var(--bad) 35%, transparent); color: var(--bad); }
+
+/* Support request */
+.tcard__support { display: flex; align-items: center; gap: 0.45rem; margin: 0; padding: 0.4rem 0.55rem; border-radius: var(--r); background: color-mix(in srgb, var(--lilac) 12%, transparent); font-size: 0.76rem; font-weight: 600; color: var(--lilac); }
+.tcard__support-dot, .support-strip__dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--lilac); box-shadow: 0 0 0 3px color-mix(in srgb, var(--lilac) 22%, transparent); animation: pulse 1.6s ease-in-out infinite; }
+.tsupport {
+  display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 0.55rem;
+  width: 100%; padding: 0.45rem 0.6rem;
+  border: 1px solid var(--line); border-radius: var(--r);
+  background: none; color: var(--muted); font: inherit; text-align: left; cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+.tsupport > span:nth-child(2) { font-size: 0.8rem; font-weight: 600; }
+.tsupport small { grid-column: 2; font-size: 0.68rem; color: var(--faint); }
+.tsupport:hover { border-color: color-mix(in srgb, var(--lilac) 45%, transparent); color: var(--foam); }
+.tsupport:focus-visible { outline: none; border-color: var(--lilac); box-shadow: 0 0 0 3px color-mix(in srgb, var(--lilac) 20%, transparent); }
+.tsupport__radio { grid-row: span 2; position: relative; width: 16px; height: 16px; border: 1.5px solid var(--line-2); border-radius: 50%; transition: border-color 0.15s; }
+.tsupport__radio::after { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: var(--lilac); transform: scale(0); transition: transform 0.18s var(--ease); }
+.tsupport.is-on { border-color: color-mix(in srgb, var(--lilac) 45%, transparent); background: color-mix(in srgb, var(--lilac) 9%, transparent); color: var(--foam); }
+.tsupport.is-on .tsupport__radio { border-color: var(--lilac); }
+.tsupport.is-on .tsupport__radio::after { transform: scale(1); }
+
+/* Reviewed checkbox (In review column) */
+.tcheck { display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0.6rem; border: 1px solid color-mix(in srgb, var(--ok) 30%, transparent); border-radius: var(--r); background: color-mix(in srgb, var(--ok) 7%, transparent); cursor: pointer; transition: background 0.15s, border-color 0.15s; }
+.tcheck:hover { border-color: color-mix(in srgb, var(--ok) 55%, transparent); background: color-mix(in srgb, var(--ok) 12%, transparent); }
+.tcheck input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.tcheck__box { display: grid; place-items: center; flex: none; width: 20px; height: 20px; border: 1.5px solid color-mix(in srgb, var(--ok) 60%, transparent); border-radius: 6px; background: var(--raise); color: transparent; transition: background 0.15s, color 0.15s, border-color 0.15s; }
+.tcheck:hover .tcheck__box { color: color-mix(in srgb, var(--ok) 45%, transparent); }
+.tcheck input:checked + .tcheck__box { background: var(--ok); border-color: var(--ok); color: var(--ink); }
+.tcheck input:focus-visible + .tcheck__box { box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 25%, transparent); }
+.tcheck__text { display: grid; font-size: 0.82rem; font-weight: 600; color: var(--ok); }
+.tcheck__text small { font-size: 0.68rem; font-weight: 500; color: var(--faint); }
+
+/* Board alert for Mentors and above */
+.support-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.7rem; margin-top: 1rem; padding: 0.7rem 0.95rem; border: 1px solid color-mix(in srgb, var(--lilac) 35%, transparent); border-radius: var(--r-lg); background: color-mix(in srgb, var(--lilac) 8%, var(--raise)); font-size: 0.85rem; }
+.support-strip strong { color: var(--lilac); }
+.support-strip__list { color: var(--muted); font-size: 0.8rem; white-space: pre-wrap; }
