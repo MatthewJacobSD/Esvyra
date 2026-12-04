@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from "react";
-import { loadImage, renderCrop } from "../lib/image.js";
+import { loadImage, renderFrame } from "../lib/image.js";
 import "./media.css";
 
 const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
 
 /**
  * Crop dialog: drag to reposition, slider / wheel / +- keys to zoom.
- * `aspect` is width / height (1 for avatars, 3.5 for banners).
- * Calls onConfirm(blob) with the cropped image at outputWidth pixels wide.
+ * Any image size works: zoom goes from "fit" (the whole image shows, with a
+ * blurred copy behind it) up to 4x "fill". `aspect` is width / height.
+ * Calls onConfirm(blob) with the framed image at outputWidth pixels wide.
  */
 export default function ImageCropper({ file, aspect = 1, shape = "rect", outputWidth = 512, title, busy, progress, error, onCancel, onConfirm }) {
   const dialogRef = useRef(null);
@@ -48,13 +49,16 @@ export default function ImageCropper({ file, aspect = 1, shape = "rect", outputW
     return () => ro.disconnect();
   }, [aspect]);
 
-  // Scale at zoom 1: the image just covers the frame.
+  // Scale at zoom 1: the image just covers the frame. minZoom: it just fits inside.
   const base = img && stage.w ? Math.max(stage.w / img.naturalWidth, stage.h / img.naturalHeight) : 1;
+  const fit = img && stage.w ? Math.min(stage.w / img.naturalWidth, stage.h / img.naturalHeight) : 1;
+  const minZoom = Math.min(1, fit / base);
   const scale = base * zoom;
   const dispW = img ? img.naturalWidth * scale : 0;
   const dispH = img ? img.naturalHeight * scale : 0;
-  const maxX = Math.max(0, (dispW - stage.w) / 2);
-  const maxY = Math.max(0, (dispH - stage.h) / 2);
+  const maxX = Math.abs(dispW - stage.w) / 2;
+  const maxY = Math.abs(dispH - stage.h) / 2;
+  const setZ = (fn) => setZoom((z) => clamp(typeof fn === "function" ? fn(z) : fn, minZoom, 4));
   const ox = clamp(offset.x, -maxX, maxX);
   const oy = clamp(offset.y, -maxY, maxY);
 
@@ -70,7 +74,7 @@ export default function ImageCropper({ file, aspect = 1, shape = "rect", outputW
     drag.current = null;
   }
   function onWheel(e) {
-    setZoom((z) => clamp(z - e.deltaY * 0.0015, 1, 4));
+    setZ((z) => z - e.deltaY * 0.0015);
   }
   function onKeyDown(e) {
     const step = e.shiftKey ? 30 : 10;
@@ -78,18 +82,18 @@ export default function ImageCropper({ file, aspect = 1, shape = "rect", outputW
     if (moves[e.key]) {
       e.preventDefault();
       setOffset({ x: ox + moves[e.key][0], y: oy + moves[e.key][1] });
-    } else if (e.key === "+" || e.key === "=") setZoom((z) => clamp(z + 0.1, 1, 4));
-    else if (e.key === "-") setZoom((z) => clamp(z - 0.1, 1, 4));
+    } else if (e.key === "+" || e.key === "=") setZ((z) => z + 0.1);
+    else if (e.key === "-") setZ((z) => z - 0.1);
   }
 
   async function confirm() {
     if (!img) return;
-    // Frame position in the image's own pixels.
+    // Where the image sits inside the frame, in frame pixels.
     const left = (stage.w - dispW) / 2 + ox;
     const top = (stage.h - dispH) / 2 + oy;
-    const crop = { sx: -left / scale, sy: -top / scale, sw: stage.w / scale, sh: stage.h / scale };
-    const outW = Math.min(outputWidth, Math.round(crop.sw));
-    const blob = await renderCrop(img, crop, outW, Math.round(outW / aspect));
+    // Never upscale past the source's own resolution, but keep a sensible floor.
+    const outW = Math.round(clamp(stage.w / scale, Math.min(outputWidth, 320), outputWidth));
+    const blob = await renderFrame(img, { left, top, width: dispW, height: dispH, frameW: stage.w, frameH: stage.h }, outW, Math.round(outW / aspect));
     onConfirm(blob);
   }
 
@@ -97,7 +101,7 @@ export default function ImageCropper({ file, aspect = 1, shape = "rect", outputW
     <dialog ref={dialogRef} className="cropper" onCancel={(e) => (busy ? e.preventDefault() : onCancel())} aria-labelledby="cropper-title">
       <div className="cropper__head">
         <h2 id="cropper-title" className="cropper__title">{title}</h2>
-        <p className="cropper__hint">Drag to reposition. Scroll or use the slider to zoom.</p>
+        <p className="cropper__hint">Drag to reposition. Zoom out to fit the whole image, or in to fill the frame.</p>
       </div>
 
       <div
@@ -114,6 +118,7 @@ export default function ImageCropper({ file, aspect = 1, shape = "rect", outputW
         onWheel={onWheel}
         onKeyDown={onKeyDown}
       >
+        {img && zoom < 1 && <img className="cropper__backdrop" src={src} alt="" draggable="false" aria-hidden="true" />}
         {img && (
           <img
             src={src}
@@ -127,10 +132,11 @@ export default function ImageCropper({ file, aspect = 1, shape = "rect", outputW
         <span className="cropper__grid" aria-hidden="true" />
       </div>
 
-      <label className="cropper__zoom">
-        <span className="mono">Zoom</span>
-        <input type="range" min="1" max="4" step="0.01" value={zoom} onChange={(e) => setZoom(Number(e.target.value))} />
-      </label>
+      <div className="cropper__zoom">
+        <button type="button" className="btn-g btn-sm" onClick={() => { setZ(minZoom); setOffset({ x: 0, y: 0 }); }} disabled={!img}>Fit</button>
+        <input type="range" aria-label="Zoom" min={minZoom} max="4" step="0.01" value={Math.max(zoom, minZoom)} onChange={(e) => setZ(Number(e.target.value))} />
+        <button type="button" className="btn-g btn-sm" onClick={() => { setZ(1); setOffset({ x: 0, y: 0 }); }} disabled={!img}>Fill</button>
+      </div>
 
       <div aria-live="polite">
         {(loadError || error) && <p className="alert alert--error">{loadError || error}</p>}

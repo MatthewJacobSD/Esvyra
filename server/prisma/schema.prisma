@@ -101,6 +101,7 @@ model Workspace {
   chatRooms    ChatRoom[]
   auditEvents  AuditEvent[]
   drive        DriveConnection?
+  integrations IntegrationConnection[]
   socialBrands SocialBrand[]
 
   @@map("workspaces")
@@ -127,6 +128,7 @@ model User {
   organisationMemberships OrganisationMember[]
   auditEvents      AuditEvent[]      @relation("AuditActor")
   driveConnections DriveConnection[]
+  integrationsConnected IntegrationConnection[]
 
   @@map("users")
 }
@@ -323,6 +325,13 @@ model Task {
   dueDate       DateTime?
   priority      String    @default("medium")
   status        String    @default("pending")
+  // Lowest role that may pick this task up from the board.
+  minRole       Role      @default(MEMBER)
+  // Set when someone assigned the task to themselves.
+  selfAssigned  Boolean   @default(false)
+  // Set while the assignee has asked a Mentor or above for help.
+  supportRequestedAt   DateTime?
+  supportRequestedById String?   @db.Uuid
   createdById   String?   @db.Uuid
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
@@ -345,6 +354,11 @@ model Creator {
   email        String   @default("")
   revenueShare Float    @default(0.7)
   status       String   @default("active")
+  // Creators are AI models: who they are, what they post, what generates them.
+  persona      String   @default("")
+  niche        String   @default("")
+  generator    String   @default("")
+  avatarUrl    String   @default("")
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -378,6 +392,8 @@ model Device {
   workspaceId String   @db.Uuid
   name        String
   platform    String
+  brand       String   @default("")
+  model       String   @default("")
   serial      String   @default("")
   status      String   @default("offline")
   lastSeenAt  DateTime?
@@ -468,4 +484,24 @@ model OrganisationMember {
   @@unique([orgId, userId])
   @@index([userId])
   @@map("organisation_members")
+}
+
+// One row per workspace and provider once someone turns an integration on.
+// `secret` holds an encrypted OAuth refresh token where the provider needs one.
+model IntegrationConnection {
+  id            String   @id @default(uuid()) @db.Uuid
+  workspaceId   String   @db.Uuid
+  provider      String
+  accountLabel  String   @default("")
+  secret        String?
+  meta          Json     @default("{}")
+  connectedById String?  @db.Uuid
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  connectedBy User?     @relation(fields: [connectedById], references: [id], onDelete: SetNull)
+
+  @@unique([workspaceId, provider])
+  @@map("integration_connections")
 }

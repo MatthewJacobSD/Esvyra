@@ -14,9 +14,14 @@
   background: var(--ink-2, var(--color-surface));
   color: var(--foam, var(--color-text));
   box-shadow: 0 40px 80px -30px rgba(0, 0, 0, 0.6);
+  /* It renders inside the avatar / cover, so reset what they set on their children. */
+  line-height: 1.5;
+  text-align: left;
+  white-space: normal;
+  letter-spacing: normal;
 }
 .cropper[open] { display: grid; gap: 1rem; animation: pop-in 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
-.cropper::backdrop { background: rgba(8, 5, 22, 0.6); backdrop-filter: blur(4px); }
+.cropper::backdrop { background: rgb(6 4 14 / 0.6); backdrop-filter: blur(4px); }
 .cropper__title { margin: 0; font-size: 1.2rem; }
 .cropper__hint { margin: 0.25rem 0 0; font-size: 0.85rem; color: var(--muted, var(--color-muted)); }
 .cropper__stage {
@@ -33,9 +38,10 @@
 .cropper__stage:active { cursor: grabbing; }
 .cropper__stage:focus-visible { outline: 2px solid var(--gold, var(--color-accent)); outline-offset: 3px; }
 .cropper__stage img { position: absolute; top: 50%; left: 50%; max-width: none; pointer-events: none; }
+.cropper__stage img.cropper__backdrop { inset: -10%; top: -10%; left: -10%; width: 120%; height: 120%; object-fit: cover; transform: none; filter: blur(18px) brightness(0.8); }
 .cropper__loading { position: absolute; inset: 0; display: grid; place-items: center; color: rgba(255, 255, 255, 0.7); font-size: 0.9rem; }
 /* Dim everything outside the circle for avatars. */
-.cropper__ring { position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 999px rgba(8, 5, 22, 0.55); border: 2px solid rgba(255, 255, 255, 0.85); pointer-events: none; }
+.cropper__ring { position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 999px color-mix(in srgb, var(--ink) 55%, transparent); border: 2px solid rgba(255, 255, 255, 0.85); pointer-events: none; }
 .cropper__grid {
   position: absolute;
   inset: 0;
@@ -72,7 +78,7 @@
   backdrop-filter: blur(10px);
   transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
 }
-.pmenu__trigger:hover { background: rgba(17, 12, 39, 0.7); border-color: rgba(242, 201, 143, 0.6); }
+.pmenu__trigger:hover { background: rgba(17, 12, 39, 0.7); border-color: color-mix(in srgb, var(--gold) 60%, transparent); }
 .pmenu__trigger:focus-visible { outline: 2px solid #f2c98f; outline-offset: 2px; }
 .pmenu__trigger--icon { width: 34px; padding: 0; justify-content: center; }
 .pmenu__panel {

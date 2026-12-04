@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ROLES, can, canManageRole, grantableRoles, roleName } from "@esvyra/shared/roles";
 import AppShell from "../../components/app/AppShell.jsx";
 import Icon from "../../components/app/icons.jsx";
+import Select from "../../components/app/Select.jsx";
 import { refreshMe, useWorkspace } from "../../components/app/useMe.js";
 import { Skeleton } from "../../components/brand/Loader.jsx";
 import { confirmAction } from "../../components/feedback/confirm.jsx";
@@ -25,13 +26,16 @@ export function RoleTag({ role }) {
 
 function RoleSelect({ value, options, onChange, disabled, label }) {
   return (
-    <select className="input input--sm" value={value} onChange={(e) => onChange(e.target.value)} disabled={disabled} aria-label={label}>
-      {/* The current role stays listed even if you couldn't grant it. */}
-      {!options.includes(value) && <option value={value}>{roleName(value)}</option>}
-      {options.map((r) => (
-        <option key={r} value={r}>{roleName(r)}</option>
-      ))}
-    </select>
+    <Select
+      size="sm"
+      ariaLabel={label}
+      value={value}
+      onChange={onChange}
+      disabled={disabled}
+      align="end"
+      // The current role stays listed even if you couldn't grant it.
+      options={(options.includes(value) ? options : [value, ...options]).map((r) => ({ value: r, label: roleName(r), disabled: !options.includes(r) }))}
+    />
   );
 }
 
@@ -274,10 +278,7 @@ function Transfer({ workspaceId, members, me, onDone }) {
   }
   return (
     <div className="row-form">
-      <select className="input" value={target} onChange={(e) => setTarget(e.target.value)} aria-label="New CEO">
-        <option value="">Choose a member…</option>
-        {others.map((m) => <option key={m.userId} value={m.userId}>{m.name || m.email} · {roleName(m.role)}</option>)}
-      </select>
+      <Select ariaLabel="New CEO" value={target} onChange={setTarget} placeholder="Choose a member…" searchable={others.length > 8} options={others.map((m) => ({ value: m.userId, label: m.name || m.email, hint: roleName(m.role) }))} />
       <button type="button" className="btn-g btn-danger" disabled={!target || busy} onClick={go}>Transfer ownership</button>
     </div>
   );

@@ -1,0 +1,54 @@
+/* Devices: the phones the team runs accounts on. */
+.device-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 0.9rem; margin-top: 1.1rem; }
+.device {
+  display: flex; flex-direction: column; gap: 0.35rem;
+  padding: 1.1rem 1.15rem 1rem;
+  border: 1px solid var(--line);
+  transition: border-color 0.15s var(--ease), box-shadow 0.15s var(--ease), transform 0.15s var(--ease);
+}
+.device:hover { border-color: var(--line-2); box-shadow: var(--hl), var(--shadow-2); transform: translateY(-1px); }
+.device__top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 0.5rem; }
+.device__name { margin: 0; font-size: 1rem; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.device__model { margin: 0; font-size: 0.8rem; color: var(--muted); }
+.device__serial {
+  display: inline-flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+  margin-top: 0.5rem; padding: 0.4rem 0.6rem;
+  border: 1px solid var(--line); border-radius: var(--r);
+  background: var(--wash); color: var(--muted); font: inherit; cursor: pointer;
+  transition: border-color 0.15s, color 0.15s;
+}
+.device__serial code { font-family: var(--font-mono); font-size: 0.78rem; letter-spacing: 0.04em; color: var(--foam); }
+.device__serial:hover { border-color: color-mix(in srgb, var(--gold) 45%, transparent); color: var(--gold); }
+.device__seen { margin: 0.2rem 0 0; }
+.device__actions { display: flex; align-items: center; gap: 0.35rem; margin-top: auto; padding-top: 0.7rem; border-top: 1px solid var(--line); }
+.device__actions .sel { flex: 1; }
+
+/* A small phone silhouette with the brand mark on its screen. */
+.phone {
+  position: relative;
+  display: grid; place-items: center;
+  width: 38px; height: 64px;
+  border: 2px solid var(--line-2);
+  border-radius: 9px;
+  background: linear-gradient(160deg, var(--wash-2), transparent 70%), var(--ink-3);
+  color: var(--foam);
+  box-shadow: var(--shadow-1);
+}
+.phone--ios { border-radius: 11px; }
+.phone__notch { position: absolute; top: 4px; left: 50%; width: 12px; height: 3px; border-radius: 3px; background: var(--line-2); transform: translateX(-50%); }
+.phone--android .phone__notch { width: 4px; height: 4px; }
+
+/* Device dialog */
+.os-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+.os-pick__opt {
+  display: flex; align-items: center; gap: 0.6rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--line-2); border-radius: var(--r-lg);
+  background: var(--ink-2); color: var(--muted); font: inherit; font-weight: 600; cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+.os-pick__opt:hover { border-color: color-mix(in srgb, var(--foam) 25%, transparent); color: var(--foam); }
+.os-pick__opt.is-on { border-color: var(--gold); background: var(--gold-soft); color: var(--foam); box-shadow: 0 0 0 3px var(--gold-soft); }
+.serial { display: grid; gap: 0.35rem; padding: 0.8rem 0.9rem; border: 1px dashed var(--line-2); border-radius: var(--r-lg); background: var(--wash); }
+.serial .label { margin: 0; }
+.serial__code { font-family: var(--font-mono); font-size: 1.05rem; font-weight: 600; letter-spacing: 0.06em; color: var(--gold); }

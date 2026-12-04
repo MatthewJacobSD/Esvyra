@@ -8,6 +8,9 @@
   "exports": {
     "./plans": "./plans.js",
     "./roles": "./roles.js",
-    "./scheduler": "./scheduler.js"
+    "./scheduler": "./scheduler.js",
+    "./devices": "./devices.js",
+    "./creators": "./creators.js",
+    "./chatPings": "./chatPings.js"
   }
 }

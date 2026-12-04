@@ -10,28 +10,29 @@ import { LogoMark } from "../brand/Logo.jsx";
 import { PageLoader } from "../brand/Loader.jsx";
 import { toast } from "../feedback/toast.js";
 import Icon from "./icons.jsx";
+import Select from "./Select.jsx";
+import { usePings } from "./usePings.js";
 import { selectWorkspace, useWorkspace } from "./useMe.js";
 import "./app.css";
+import "./app-v2.css";
 
 const NAV = [
   { to: "/app", label: "Dashboard", icon: "dashboard" },
   { to: "/app/clients", label: "Clients", icon: "clients" },
-  { to: "/app/campaigns", label: "Campaigns", icon: "clients" },
-  { to: "/app/tasks", label: "Tasks", icon: "clients" },
-  { to: "/app/creators", label: "Creators", icon: "clients" },
-  { to: "/app/payouts", label: "Payouts", icon: "revenue" },
-  { to: "/app/organisations", label: "Organisations", icon: "team" },
-  { to: "/app/devices", label: "Devices", icon: "integrations" },
-  { to: "/app/chat", label: "Chat", icon: "team" },
+  { to: "/app/creators", label: "AI models", icon: "spark" },
+  { to: "/app/scheduler", label: "Post scheduler", icon: "calendar" },
   { to: "/app/automations", label: "Automations", icon: "automations" },
   { to: "/app/revenue", label: "Revenue", icon: "revenue" },
-  { to: "/app/integrations", label: "Integrations", icon: "integrations" },
 ];
 const NAV_TEAM = [
+  { to: "/app/tasks", label: "Task board", icon: "board" },
+  { to: "/app/chat", label: "Chat", icon: "chat" },
   { to: "/app/submissions", label: "Uploads", icon: "upload", pending: true },
+  { to: "/app/devices", label: "Devices", icon: "phone" },
   { to: "/app/team", label: "Team and roles", icon: "team" },
 ];
 const NAV_BOTTOM = [
+  { to: "/app/integrations", label: "Integrations", icon: "plug" },
   { to: "/app/workspace", label: "Workspace", icon: "workspace" },
   { to: "/app/profile", label: "Profile", icon: "profile" },
 ];
@@ -72,17 +73,18 @@ function WorkspaceSwitch({ me, workspace }) {
       <span className="side__ws-mark" aria-hidden="true">{mark}</span>
       <div className="side__ws-text">
         {list.length > 1 ? (
-          <select
+          <Select
             className="side__ws-select"
+            popClassName="side__ws-pop"
+            size="sm"
             value={workspace?.id}
-            aria-label="Switch workspace"
-            onChange={(e) => {
-              selectWorkspace(e.target.value);
+            ariaLabel="Switch workspace"
+            onChange={(id) => {
+              selectWorkspace(id);
               navigate(window.location.pathname);
             }}
-          >
-            {list.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
-          </select>
+            options={list.map((w) => ({ value: w.id, label: w.name, hint: roleName(w.role) }))}
+          />
         ) : (
           <strong>{workspace?.name ?? "No workspace yet"}</strong>
         )}
@@ -103,11 +105,12 @@ function NavItem({ item, active, onClick }) {
 }
 
 // The signed-in layout: sidebar, top bar, page header and animated content.
-export default function AppShell({ title, eyebrow, actions, sample = false, children }) {
+export default function AppShell({ title, eyebrow, actions, sample = false, wide = false, children }) {
   const session = useSession();
   const { pathname } = useLocation();
   const { me, workspace } = useWorkspace(Boolean(session));
   const pending = usePending(workspace);
+  usePings(workspace?.id, me?.user?.id);
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -167,7 +170,7 @@ export default function AppShell({ title, eyebrow, actions, sample = false, chil
           </button>
           <div className="appbar__right">
             <ThemeToggle className="theme-toggle--app" />
-                        <Link
+            <Link
               to="/app/submissions"
               className="icon-btn"
               aria-label={pending ? `${pending} uploads waiting for review` : "Nothing waiting for review"}
@@ -179,7 +182,7 @@ export default function AppShell({ title, eyebrow, actions, sample = false, chil
           </div>
         </header>
 
-        <main className="page-body" key={pathname}>
+        <main className={`page-body${wide ? " page-body--wide" : ""}`} key={pathname}>
           {(title || actions) && (
             <div className="page-head">
               <div>

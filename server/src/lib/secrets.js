@@ -12,6 +12,11 @@ export function hasSecretKey() {
   return Boolean(key());
 }
 
+// Signing only needs a key that lives as long as the tokens (minutes), so without
+// DRIVE_TOKEN_KEY (say, while using the mock Drive) a per-process key is used.
+const fallbackSignKey = randomBytes(32);
+const signKey = () => key() ?? fallbackSignKey;
+
 function requireKey() {
   const k = key();
   if (!k) throw new Error("DRIVE_TOKEN_KEY is not set");
@@ -39,14 +44,14 @@ export function decrypt(payload) {
 // minted for one use (say, a preview link) being replayed as another.
 export function sign(purpose, data, ttlSeconds) {
   const body = b64u(JSON.stringify({ ...data, p: purpose, exp: Math.floor(Date.now() / 1000) + ttlSeconds }));
-  const sig = b64u(createHmac("sha256", requireKey()).update(body).digest());
+  const sig = b64u(createHmac("sha256", signKey()).update(body).digest());
   return `${body}.${sig}`;
 }
 
 export function verify(purpose, token) {
   const [body, sig] = String(token ?? "").split(".");
   if (!body || !sig) return null;
-  const expected = createHmac("sha256", requireKey()).update(body).digest();
+  const expected = createHmac("sha256", signKey()).update(body).digest();
   const given = Buffer.from(sig, "base64url");
   if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null;
   let data;

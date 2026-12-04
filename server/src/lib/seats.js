@@ -16,7 +16,7 @@ export async function assertSeatAvailable(workspace, db = prisma) {
   const limit = getPlan(workspace.plan).limits.seats;
   if (limit == null) return;
   if ((await seatsInUse(workspace.id, db)) >= limit) {
-    throw new HttpError(409, `Your ${getPlan(workspace.plan).name} plan includes ${limit} seats. Upgrade to add more people.`);
+    throw new HttpError(409, `Your ${getPlan(workspace.plan).name} plan includes ${limit} team members. Upgrade to add more people.`);
   }
 }
 

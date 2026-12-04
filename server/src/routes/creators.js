@@ -1,13 +1,18 @@
 import { Router } from "express";
+import { CREATOR_STATUSES } from "@esvyra/shared/creators";
 import { prisma } from "../db.js";
-import { requireMember, requireUser } from "../lib/auth.js";
+import { requireMember, requireUser, UUID } from "../lib/auth.js";
 import { HttpError } from "../lib/errors.js";
-import { audit } from "../lib/permissions.js";
+import { audit, requirePermission } from "../lib/permissions.js";
 
+// Creators are AI models: the personas the team produces content for.
+// Everyone can see them; Managers and above add and edit them.
 export const creators = Router({ mergeParams: true });
 creators.use(requireUser, requireMember());
+const canEdit = requirePermission("creators.manage");
 
-const canEdit = requireMember("OWNER", "ADMIN", "MANAGER", "MENTOR");
+const STATUS_IDS = CREATOR_STATUSES.map((s) => s.id);
+const text = (v, max) => String(v ?? "").trim().slice(0, max);
 
 function dto(c) {
   return {
@@ -15,60 +20,81 @@ function dto(c) {
     name: c.name,
     platform: c.platform,
     handle: c.handle,
-    email: c.email,
-    revenueShare: c.revenueShare,
-    status: c.status,
+    persona: c.persona,
+    niche: c.niche,
+    generator: c.generator,
+    avatarUrl: c.avatarUrl,
+    status: c.status === "archived" ? "paused" : c.status,
     createdAt: c.createdAt,
     updatedAt: c.updatedAt,
   };
 }
 
+// Avatars are uploaded to Supabase Storage by the browser; only accept https URLs.
+function avatar(v) {
+  const s = text(v, 600);
+  if (!s) return "";
+  try {
+    const u = new URL(s);
+    if (u.protocol !== "https:") throw new Error();
+    return u.toString();
+  } catch {
+    throw new HttpError(422, "Avatar must be an https link");
+  }
+}
+
+function fields(body, partial) {
+  const out = {};
+  const set = (k, max, required) => {
+    if (body[k] === undefined) {
+      if (required && !partial) throw new HttpError(422, `${k[0].toUpperCase()}${k.slice(1)} is required`);
+      return;
+    }
+    out[k] = text(body[k], max);
+    if (required && !out[k]) throw new HttpError(422, `${k[0].toUpperCase()}${k.slice(1)} is required`);
+  };
+  set("name", 80, true);
+  set("platform", 40, true);
+  set("handle", 80, false);
+  set("persona", 2000, false);
+  set("niche", 60, false);
+  set("generator", 60, false);
+  if (out.handle) out.handle = out.handle.replace(/^@+/, "");
+  if (body.avatarUrl !== undefined) out.avatarUrl = avatar(body.avatarUrl);
+  if (body.status !== undefined) {
+    if (!STATUS_IDS.includes(body.status)) throw new HttpError(422, "Unknown status");
+    out.status = body.status;
+  }
+  return out;
+}
+
+async function load(req) {
+  if (!UUID.test(req.params.creatorId ?? "")) throw new HttpError(404, "Model not found");
+  const c = await prisma.creator.findFirst({ where: { id: req.params.creatorId, workspaceId: req.workspace.id } });
+  if (!c) throw new HttpError(404, "Model not found");
+  return c;
+}
+
 creators.get("/", async (req, res) => {
-  const items = await prisma.creator.findMany({ where: { workspaceId: req.workspace.id }, orderBy: { createdAt: "desc" } });
+  const items = await prisma.creator.findMany({ where: { workspaceId: req.workspace.id }, orderBy: [{ status: "asc" }, { name: "asc" }] });
   res.json({ creators: items.map(dto) });
 });
 
 creators.post("/", canEdit, async (req, res) => {
-  const name = String(req.body?.name ?? "").trim().slice(0, 200);
-  const platform = String(req.body?.platform ?? "").trim().slice(0, 50);
-  const handle = String(req.body?.handle ?? "").trim().slice(0, 200);
-  if (!name || !platform || !handle) throw new HttpError(422, "Name, platform and handle are required");
-  const c = await prisma.creator.create({
-    data: {
-      workspaceId: req.workspace.id,
-      name,
-      platform,
-      handle,
-      email: String(req.body?.email ?? "").trim().slice(0, 200),
-      revenueShare: Number(req.body?.revenueShare ?? 0.7) || 0.7,
-      status: ["active", "paused", "archived"].includes(req.body?.status) ? req.body.status : "active",
-    },
-  });
-  await audit(null, req, "creator.created", { targetLabel: name });
+  const data = fields(req.body ?? {}, false);
+  const c = await prisma.creator.create({ data: { workspaceId: req.workspace.id, status: "draft", ...data } });
+  await audit(null, req, "creator.created", { targetLabel: c.name });
   res.status(201).json({ creator: dto(c) });
 });
 
 creators.patch("/:creatorId", canEdit, async (req, res) => {
-  const existing = await prisma.creator.findFirst({ where: { id: req.params.creatorId, workspaceId: req.workspace.id } });
-  if (!existing) throw new HttpError(404, "Creator not found");
-  const data = {};
-  if (req.body?.name !== undefined) {
-    const name = String(req.body.name).trim().slice(0, 200);
-    if (!name) throw new HttpError(422, "Name is required");
-    data.name = name;
-  }
-  if (req.body?.platform !== undefined) data.platform = String(req.body.platform).trim().slice(0, 50);
-  if (req.body?.handle !== undefined) data.handle = String(req.body.handle).trim().slice(0, 200);
-  if (req.body?.email !== undefined) data.email = String(req.body.email).trim().slice(0, 200);
-  if (req.body?.revenueShare !== undefined) data.revenueShare = Number(req.body.revenueShare) || existing.revenueShare;
-  if (req.body?.status !== undefined && ["active", "paused", "archived"].includes(req.body.status)) data.status = req.body.status;
-  const updated = await prisma.creator.update({ where: { id: existing.id }, data });
+  const existing = await load(req);
+  const updated = await prisma.creator.update({ where: { id: existing.id }, data: fields(req.body ?? {}, true) });
   res.json({ creator: dto(updated) });
 });
 
 creators.delete("/:creatorId", canEdit, async (req, res) => {
-  const existing = await prisma.creator.findFirst({ where: { id: req.params.creatorId, workspaceId: req.workspace.id } });
-  if (!existing) throw new HttpError(404, "Creator not found");
+  const existing = await load(req);
   await prisma.creator.delete({ where: { id: existing.id } });
   await audit(null, req, "creator.deleted", { targetLabel: existing.name });
   res.status(204).end();

@@ -5,6 +5,8 @@ import { requireMember, requireUser, UUID } from "../lib/auth.js";
 import { HttpError } from "../lib/errors.js";
 import { audit, requirePermission } from "../lib/permissions.js";
 import { assertSeatAvailable, syncStripeSeats } from "../lib/seats.js";
+import { refreshMembership } from "../realtime.js";
+import { driveFor, renameTeamFolder } from "../lib/drive.js";
 
 // Team management for one workspace: members, roles, invites, audit log.
 export const team = Router({ mergeParams: true });
@@ -187,6 +189,7 @@ team.delete("/members/:userId", async (req, res) => {
       detail: { role: target.role },
     });
   });
+  refreshMembership(target.userId, req.workspace.id, false);
   await syncStripeSeats(req.workspace.id);
   res.status(204).end();
 });
@@ -215,7 +218,19 @@ team.patch("/", requirePermission("workspace.rename"), async (req, res) => {
   if (name.length < 2 || name.length > 80) throw new HttpError(422, "Workspace name must be 2 to 80 characters");
   const workspace = await prisma.workspace.update({ where: { id: req.workspace.id }, data: { name } });
   await audit(null, req, "workspace.renamed", { detail: { from: req.workspace.name, to: name } });
-  res.json({ workspace: { id: workspace.id, name: workspace.name } });
+  // Rename the team's Drive folder too. A Drive hiccup shouldn't undo the rename.
+  let driveFolder = "none";
+  const conn = await prisma.driveConnection.findUnique({ where: { workspaceId: workspace.id } });
+  if (conn) {
+    try {
+      await renameTeamFolder(driveFor(conn), conn.folderId, name);
+      driveFolder = "renamed";
+    } catch (err) {
+      console.error("[drive] folder rename failed:", err.message);
+      driveFolder = "failed";
+    }
+  }
+  res.json({ workspace: { id: workspace.id, name: workspace.name }, driveFolder });
 });
 
 team.delete("/", requirePermission("workspace.delete"), async (req, res) => {
