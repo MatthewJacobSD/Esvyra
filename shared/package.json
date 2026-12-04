@@ -13,6 +13,7 @@
     "./creators": "./creators.js",
     "./chatPings": "./chatPings.js",
     "./modelAutomation": "./modelAutomation.js",
-    "./accounts": "./accounts.js"
+    "./accounts": "./accounts.js",
+    "./workflows": "./workflows.js"
   }
 }

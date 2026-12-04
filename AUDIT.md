@@ -38,6 +38,7 @@ Added from Aries parity work:
 - Payouts
 - Organisations (hierarchy + members)
 - Devices (registration, physical/virtual, agent pairing, token-authenticated heartbeat, stale-device check)
+- Workflows (Automations page): sync, schedule, account checks and chat reports with preflight, retries, time limits, cancel and run logs
 - External accounts (Instagram via Business Login for Instagram; per-account tokens, refresh, brand linking)
 - Realtime chat (rooms, messages, WebSocket broadcast)
 - Legal pages (privacy, terms, cookies, data deletion)
@@ -48,9 +49,9 @@ Added from Aries parity work:
 ## 4. Data model
 
 Prisma models:
-Workspace, User, Membership, Invite, Submission, DriveConnection, AuditEvent, SocialBrand, SocialPost, Campaign, Task, Creator, Payout, Organisation, OrganisationMember, Device, CreatorDevice, CreatorAutomation, ChatRoom, ChatRoomMember, ChatMessage, IntegrationConnection, ExternalAccount, AccountCredential
+Workspace, User, Membership, Invite, Submission, DriveConnection, AuditEvent, SocialBrand, SocialPost, Campaign, Task, Creator, Payout, Organisation, OrganisationMember, Device, CreatorDevice, CreatorAutomation, ChatRoom, ChatRoomMember, ChatMessage, IntegrationConnection, ExternalAccount, AccountCredential, Workflow, WorkflowRun, WorkflowRunLog
 
-Migrations through `20261204150000_device_agents`.
+Migrations through `20261204160000_workflows`.
 
 ## 5. Security review
 
@@ -88,7 +89,8 @@ Consistent 5-colour tag system across the app:
 - External accounts cover Instagram only; Facebook Pages still use the server token
 - Organisations are standalone (not yet wired into workspace tenancy)
 - No comprehensive E2E/a11y suite beyond smoke test
-- Some pages use demo/sample data (Dashboard, Clients, Revenue, Automations)
+- Some pages use demo/sample data (Dashboard, Clients, Revenue)
+- Workflow steps run inside the web process's worker; one process handles all runs
 - Onboarding progress stored in localStorage only
 - Vercel deploy must be triggered for latest commits
 - Render requires manual deploy for backend changes
@@ -106,7 +108,7 @@ Server API routes:
 /api/workspaces/:id/billing, /api/workspaces/:id/drive, /api/workspaces/:id/submissions,
 /api/workspaces/:id/campaigns, /api/workspaces/:id/tasks, /api/workspaces/:id/creators,
 /api/workspaces/:id/payouts, /api/workspaces/:id/organisations, /api/workspaces/:id/devices,
-/api/workspaces/:id/accounts, /api/accounts/callback/:provider, /api/agent/pair, /api/agent/heartbeat, /api/workspaces/:id/integrations,
+/api/workspaces/:id/accounts, /api/accounts/callback/:provider, /api/agent/pair, /api/agent/heartbeat, /api/workspaces/:id/workflows, /api/workspaces/:id/integrations,
 /api/workspaces/:id/chat, /api/workspaces/:id/scheduler, /api/scheduler/media,
 /api/workspaces/:id, /api/drive, /api/files, /api/organisations, /ws
 

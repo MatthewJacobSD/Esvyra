@@ -46,6 +46,8 @@ const MIN_ROLE = {
   "creators.manage": "MANAGER",
   "devices.manage": "MANAGER",
   "accounts.manage": "MANAGER",
+  "workflows.manage": "MANAGER",
+  "workflows.run": "MENTOR",
   "integrations.manage": "CO_CEO",
   "scheduler.publish": "MENTOR",
   "chat.pingEveryone": "MENTOR",

@@ -18,6 +18,7 @@ import { agent, devices } from "./routes/devices.js";
 import { chat } from "./routes/chat.js";
 import { integrations } from "./routes/integrations.js";
 import { accountCallback, accounts } from "./routes/accounts.js";
+import { workflows } from "./routes/workflows.js";
 import { toOrigin } from "./lib/appUrl.js";
 
 // The built React app. Present after `npm run build`; absent in local dev,
@@ -93,6 +94,7 @@ export function createApp() {
   app.use("/api/workspaces/:workspaceId/chat", chat);
   app.use("/api/workspaces/:workspaceId/integrations", integrations);
   app.use("/api/workspaces/:workspaceId/accounts", accounts);
+  app.use("/api/workspaces/:workspaceId/workflows", workflows);
   app.use("/api/workspaces/:workspaceId/scheduler", scheduler);
   app.use("/api/workspaces/:workspaceId", team);
   app.use("/api/scheduler/media", schedulerMedia);

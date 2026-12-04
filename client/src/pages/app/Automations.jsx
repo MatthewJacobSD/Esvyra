@@ -1,335 +1,417 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { describeTrigger, LIMITS, RUN_STATUSES, workflowType } from "@esvyra/shared/workflows";
 import AppShell from "../../components/app/AppShell.jsx";
+import Icon from "../../components/app/icons.jsx";
+import Select from "../../components/app/Select.jsx";
+import { useWorkspace } from "../../components/app/useMe.js";
+import { Skeleton } from "../../components/brand/Loader.jsx";
+import { confirmAction } from "../../components/feedback/confirm.jsx";
 import { toast } from "../../components/feedback/toast.js";
+import { api } from "../../lib/api.js";
 import { Link } from "../../lib/router.jsx";
-import {
-  ACTIVITY,
-  AUTOMATIONS,
-  CONNECTIONS,
-  CONNECTION_KINDS,
-  DEVICES,
-  INDUSTRY_PACKS,
-  STAGES,
-} from "./automations-data.js";
+import { useSession } from "../../lib/useSession.js";
 import "./Automations.css";
 
-const connection = (id) => CONNECTIONS.find((c) => c.id === id);
-const device = (id) => DEVICES.find((d) => d.id === id);
+// Workflows backed by the API: every card, run and log line here is real.
 
-const RESULT_LABEL = { passed: "Passed", failed: "Failed", held: "Held", running: "Running" };
-const STAGE_LABEL = { done: "Done", warn: "Needs attention", fail: "Failed", idle: "Not reached", run: "Running" };
+const TONE = { muted: "tone--muted", info: "tone--info", live: "tone--live", ok: "tone--ok", bad: "tone--danger" };
+const when = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
+const clock = new Intl.DateTimeFormat(undefined, { timeStyle: "medium" });
+const fmt = (d) => (d ? when.format(new Date(d)) : "—");
+const EVERY = [
+  { value: "manual", label: "By hand only" },
+  { value: "15", label: "Every 15 minutes" },
+  { value: "60", label: "Every hour" },
+  { value: "360", label: "Every 6 hours" },
+  { value: "720", label: "Every 12 hours" },
+  { value: "1440", label: "Every day" },
+  { value: "10080", label: "Every week" },
+];
 
-function StageRail({ states, active, onPick }) {
+function StatusTag({ status }) {
+  const s = RUN_STATUSES[status];
+  return s ? <span className={`tone ${TONE[s.tone]}`}>{s.label}</span> : <span className="tone tone--muted">Never run</span>;
+}
+
+// The run lifecycle as a short rail: queued, checks, run, result.
+function RunRail({ run }) {
+  const order = ["QUEUED", "VALIDATING", "RUNNING"];
+  const failedAtChecks = run.status === "FAILED" && !run.startedAt;
+  const steps = [
+    { letter: "Q", word: "Queued", state: "done" },
+    { letter: "V", word: "Checks", state: failedAtChecks ? "fail" : order.indexOf(run.status) === 1 ? "run" : order.indexOf(run.status) === 0 ? "idle" : "done" },
+    { letter: "Y", word: "Run", state: run.status === "RUNNING" ? "run" : run.startedAt ? (run.status === "FAILED" ? "fail" : "done") : "idle" },
+    { letter: "R", word: RUN_STATUSES[run.status]?.label ?? "Result", state: run.status === "COMPLETED" ? "done" : run.status === "FAILED" ? "fail" : run.status === "CANCELLED" ? "warn" : "idle" },
+  ];
   return (
-    <ol className="rail" aria-label="Run stages">
-      {STAGES.map((s, i) => {
-        const state = states[i];
-        return (
-          <li key={s.letter} className={`rail__stage is-${state}${active === i ? " is-picked" : ""}`}>
-            <button type="button" onClick={() => onPick(i)} aria-pressed={active === i}>
-              <span className="rail__letter">{s.letter}</span>
-              <span className="rail__word">{s.word}</span>
-              <span className="rail__does">{s.does}</span>
-              <span className="sr-only">: {STAGE_LABEL[state]}</span>
-            </button>
-          </li>
-        );
-      })}
+    <ol className="wf-rail" aria-label="Run stages">
+      {steps.map((s) => (
+        <li key={s.letter} className={`wf-rail__step is-${s.state}`}><span className="wf-rail__letter" aria-hidden="true">{s.letter}</span>{s.word}</li>
+      ))}
     </ol>
   );
 }
 
-function AutomationDetail({ auto }) {
-  const [picked, setPicked] = useState(2);
-  const [sim, setSim] = useState(null); // index of the stage being simulated, or null
-  const timer = useRef();
-  const app = connection(auto.app);
-  const dev = auto.device ? device(auto.device) : null;
+function WorkflowDialog({ workflow, data, workspaceId, onClose, onSaved }) {
+  const ref = useRef(null);
+  const editing = Boolean(workflow?.id);
+  const [type, setType] = useState(workflow?.type ?? data.types[0].id);
+  const [name, setName] = useState(workflow?.name ?? "");
+  const [brandId, setBrandId] = useState(workflow?.brand?.id ?? data.options.brands[0]?.id ?? "");
+  const [accountId, setAccountId] = useState(workflow?.account?.id ?? "");
+  const [roomId, setRoomId] = useState(workflow?.room?.id ?? data.options.rooms[0]?.id ?? "");
+  const [every, setEvery] = useState(workflow?.trigger?.kind === "interval" ? String(workflow.trigger.everyMinutes) : "manual");
+  const [settings, setSettings] = useState(workflow?.settings ?? {});
+  const [maxAttempts, setMaxAttempts] = useState(workflow?.maxAttempts ?? 1);
+  const [timeoutSeconds, setTimeoutSeconds] = useState(workflow?.timeoutSeconds ?? 300);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => ref.current?.showModal(), []);
+  const t = workflowType(type);
 
-  useEffect(() => {
-    setSim(null);
-    setPicked(2);
-    return () => clearTimeout(timer.current);
-  }, [auto.id]);
-
-  // A dry run walks through each stage without executing anything.
-  function dryRun() {
-    clearTimeout(timer.current);
-    // A failing preflight check stops the run at Visualize, as a real run would.
-    const blocked = auto.checks.some((c) => !c.ok);
-    const step = (i) => {
-      if (blocked && i > 2) return setSim("held");
-      setSim(i);
-      setPicked(i);
-      if (i < STAGES.length) timer.current = setTimeout(() => step(i + 1), 650);
-    };
-    step(0);
-    const blockedNow = auto.checks.some((c) => !c.ok);
-    setTimeout(() => {
-      if (blockedNow) toast.error("Dry run held at preflight", { body: auto.checks.find((c) => !c.ok).text });
-      else toast.success("Dry run passed all six stages", { body: "Nothing was executed." });
-    }, blockedNow ? 3 * 650 + 50 : STAGES.length * 650 + 50);
+  async function save(e) {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      const body = {
+        name: name.trim() || t.name,
+        settings,
+        trigger: every === "manual" ? { kind: "manual" } : { kind: "interval", everyMinutes: Number(every) },
+        maxAttempts: Number(maxAttempts),
+        timeoutSeconds: Number(timeoutSeconds),
+        brandId: t.needs.brand ? brandId || null : null,
+        accountId: t.needs.account ? accountId || null : null,
+        roomId: t.needs.room ? roomId || null : null,
+        ...(editing ? {} : { type }),
+      };
+      const r = editing
+        ? await api(`/workspaces/${workspaceId}/workflows/${workflow.id}`, { method: "PATCH", body })
+        : await api(`/workspaces/${workspaceId}/workflows`, { method: "POST", body });
+      toast.success(editing ? "Workflow saved" : "Workflow created");
+      onSaved(r.workflow);
+      ref.current?.close();
+    } catch (err) {
+      toast.error("Couldn't save the workflow", { body: err.message });
+    } finally {
+      setBusy(false);
+    }
   }
 
-  const held = sim === "held";
-  const states =
-    sim === null
-      ? auto.stages
-      : held
-        ? STAGES.map((_, i) => (i < 2 ? "done" : i === 2 ? "warn" : "idle"))
-        : STAGES.map((_, i) => (i < sim ? "done" : i === sim ? "run" : "idle"));
-  const simDone = held || (sim !== null && sim >= STAGES.length);
+  const missing = (t.needs.brand === true && !data.options.brands.length && "Add a brand in the Post scheduler first.") || (t.needs.room === true && !data.options.rooms.length && "You need to be in a chat room first.");
 
   return (
-    <section className="panel detail" aria-labelledby="detail-title">
-      <div className="detail__head">
-        <div>
-          <p className="eyebrow">{auto.pack}</p>
-          <h2 id="detail-title" className="detail__title">{auto.name}</h2>
-          <div className="detail__meta">
-            <span className={`mode mode--${auto.mode}`}>{auto.mode === "device" ? "Device-bound" : "Cloud · no device"}</span>
-            <span>{auto.trigger}</span>
-            <span>Last run: {auto.lastRun}</span>
-          </div>
-        </div>
-        <button type="button" className="dusk-btn" onClick={dryRun} disabled={sim !== null && !simDone}>
-          {sim !== null && !simDone ? "Dry run…" : simDone ? "Run again (dry)" : "Dry run"}
-        </button>
-      </div>
+    <dialog ref={ref} className="dlg dlg--md" onClose={onClose} aria-labelledby="wf-dlg-title">
+      <form className="dlg__body" onSubmit={save}>
+        <h2 id="wf-dlg-title" className="dlg__title">{editing ? `Edit ${workflow.name}` : "New workflow"}</h2>
 
-      <StageRail states={states} active={picked} onPick={setPicked} />
-      <p className="rail__caption" aria-live="polite">
-        <strong>{STAGES[Math.min(picked, 5)].word}:</strong> {STAGES[Math.min(picked, 5)].detail}
-        {simDone && !held && <span className="rail__sim"> Dry run finished. Nothing was executed.</span>}
-        {held && <span className="rail__held"> Dry run stopped at preflight: fix the flagged check first.</span>}
-      </p>
-
-      <div className="detail__grid">
-        <div className="tile">
-          <h3 className="tile__title">Resources</h3>
-          <dl className="kv">
-            <dt>Application</dt>
-            <dd>
-              <span className="dot" style={{ background: app.color }} /> {app.name}
-              {auto.also?.map((id) => (
-                <span key={id}> + {connection(id).name}</span>
-              ))}
-            </dd>
-            <dt>Device</dt>
-            <dd>{dev ? <><code>{dev.id}</code> · {dev.profile}</> : "Not needed: runs in the cloud"}</dd>
-            <dt>Success rate</dt>
-            <dd>
-              <span className="meter"><span style={{ width: `${auto.successRate}%` }} /></span> {auto.successRate}%
-            </dd>
-            <dt>Avg. duration</dt>
-            <dd>{auto.duration}</dd>
-          </dl>
-        </div>
-
-        <div className="tile">
-          <h3 className="tile__title">Preflight checks</h3>
-          <ul className="checks">
-            {auto.checks.map((c) => (
-              <li key={c.text} className={c.ok ? "is-ok" : "is-warn"}>
-                <span aria-hidden="true">{c.ok ? "✓" : "!"}</span> {c.text}
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <div className="tile">
-          <h3 className="tile__title">Permission receipt</h3>
-          <p className="tile__note">Exactly what this automation may do. Anything else is refused.</p>
-          <div className="scopes">
-            {[auto.app, ...(auto.also ?? [])].flatMap((id) =>
-              connection(id).scopes.map((s) => (
-                <code key={id + s} className="scope">{s}</code>
-              )),
-            )}
-          </div>
-        </div>
-
-        <div className="tile">
-          <h3 className="tile__title">Recent runs</h3>
-          <ul className="runs">
-            {auto.runs.map((r) => (
-              <li key={r.when}>
-                <span className={`badge badge--${r.result}`}>{RESULT_LABEL[r.result]}</span>
-                <span className="runs__when">{r.when}</span>
-                <span className="runs__note">{r.note}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function AutomationsView() {
-  const [selected, setSelected] = useState(AUTOMATIONS[0].id);
-  const [platform, setPlatform] = useState("all");
-  const auto = AUTOMATIONS.find((a) => a.id === selected);
-  const devices = useMemo(
-    () => DEVICES.filter((d) => platform === "all" || d.platform === platform),
-    [platform],
-  );
-  const online = DEVICES.filter((d) => d.status !== "offline").length;
-
-  return (
-    <div className="auto">
-      <section className="auto__hero">
-        <div className="auto__hero-inner">
-          <p className="eyebrow">Automations · preview with sample data</p>
-          <h1 className="auto__title">
-            Automations that run on your apps and devices
-          </h1>
-          <p className="auto__lead">
-            Connect an application, assign a device only when the work needs one, check that it can run,
-            then let Esvyra execute, record and repeat it. Every run follows the same six letters.
-          </p>
-          <dl className="stats">
-            <div><dt>Connected apps</dt><dd>{CONNECTIONS.length}</dd></div>
-            <div><dt>Devices online</dt><dd>{online}<small>/{DEVICES.length}</small></dd></div>
-            <div><dt>Runs today</dt><dd>128</dd></div>
-            <div><dt>Success rate</dt><dd>97.4<small>%</small></dd></div>
-          </dl>
-        </div>
-      </section>
-
-      <div className="auto__body">
-        <div className="auto__main">
-          <section className="panel" aria-labelledby="list-title">
-            <div className="panel__head">
-              <h2 id="list-title" className="panel__title">Automations</h2>
-              <Link to="/app/scheduler" className="ghost-btn">Post scheduler</Link>
-              <button type="button" className="ghost-btn" onClick={() => toast.info("New automation", { body: "The builder arrives with real integrations. This is a preview." })}>+ New automation</button>
-            </div>
-            <ul className="autolist" role="listbox" aria-label="Automations">
-              {AUTOMATIONS.map((a) => {
-                const failed = a.stages.includes("fail") || a.stages.includes("warn");
-                return (
-                  <li key={a.id}>
-                    <button
-                      type="button"
-                      role="option"
-                      aria-selected={a.id === selected}
-                      className={`autolist__item${a.id === selected ? " is-active" : ""}`}
-                      onClick={() => setSelected(a.id)}
-                    >
-                      <span className="autolist__name">{a.name}</span>
-                      <span className="autolist__sub">
-                        <span className={`mode mode--${a.mode}`}>{a.mode === "device" ? "Device" : "Cloud"}</span>
-                        {a.trigger}
-                      </span>
-                      <span className="minirail" aria-hidden="true">
-                        {a.stages.map((s, i) => <span key={i} className={`is-${s}`} />)}
-                      </span>
-                      {failed && <span className="autolist__flag">Needs attention</span>}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-
-          <AutomationDetail auto={auto} />
-        </div>
-
-        <section className="panel" aria-labelledby="devices-title">
-          <div className="panel__head">
-            <div>
-              <h2 id="devices-title" className="panel__title">Device bay</h2>
-              <p className="panel__sub">Esvyra Device IDs are generated here. Hardware serials only come from a real device's agent.</p>
-            </div>
-            <div className="seg" role="group" aria-label="Filter devices">
-              {[["all", "All"], ["android", "Android"], ["ios", "iOS"]].map(([v, l]) => (
-                <button key={v} type="button" className={platform === v ? "is-active" : ""} aria-pressed={platform === v} onClick={() => setPlatform(v)}>
-                  {l}
+        <div className="field">
+          <span className="label">What it does</span>
+          {editing ? (
+            <p className="small" style={{ margin: 0 }}><strong>{t.name}</strong> · {t.description}</p>
+          ) : (
+            <div className="wf-types" role="radiogroup" aria-label="Workflow type">
+              {data.types.map((x) => (
+                <button key={x.id} type="button" role="radio" aria-checked={type === x.id} className={`wf-type${type === x.id ? " is-on" : ""}`} onClick={() => { setType(x.id); setSettings({}); }}>
+                  <strong>{x.name}</strong>
+                  <span className="small muted">{x.description}</span>
                 </button>
               ))}
             </div>
-          </div>
-          <div className="devices">
-            {devices.length === 0 && <p className="empty">No devices match this filter.</p>}
-            {devices.map((d) => {
-              const using = AUTOMATIONS.filter((a) => a.device === d.id);
-              return (
-                <article key={d.id} className={`device is-${d.status}`}>
-                  <div className="device__screen" aria-hidden="true">
-                    <span className="device__notch" />
-                    <span className="device__os">{d.platform === "ios" ? "iOS" : "Android"}</span>
-                  </div>
-                  <div className="device__body">
-                    <code className="device__id">{d.id}</code>
-                    <h3 className="device__name">{d.profile}</h3>
-                    <p className="device__spec">{d.os} · {d.res}</p>
-                    <p className="device__spec">{d.kind}</p>
-                    <p className="device__spec">Serial: {d.serial}</p>
-                    <div className="device__foot">
-                      <span className={`status status--${d.status}`}>{d.status}</span>
-                      {d.battery !== null && <span className="device__battery">{d.battery}%</span>}
-                    </div>
-                    {using.length > 0 && (
-                      <p className="device__using">Assigned: {using.map((a) => a.name).join(", ")}</p>
-                    )}
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        </section>
+          )}
+        </div>
 
-        <div className="auto__split">
-          <section className="panel" aria-labelledby="conn-title">
-            <h2 id="conn-title" className="panel__title">Connections</h2>
-            <p className="panel__sub">Three different things, kept separate: an API connection can't do everything a native app can.</p>
-            <ul className="conns">
-              {CONNECTIONS.map((c) => (
-                <li key={c.id}>
-                  <span className="conns__icon" style={{ background: c.color }} aria-hidden="true">{c.name[0]}</span>
-                  <span className="conns__name">{c.name}</span>
-                  <span className={`kind kind--${c.kind}`} title={CONNECTION_KINDS[c.kind].hint}>{CONNECTION_KINDS[c.kind].label}</span>
-                  <span className={`status status--${c.status === "healthy" ? "online" : "busy"}`}>{c.status}</span>
+        <label className="field">
+          <span className="label">Name</span>
+          <input className="input" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder={t.name} />
+        </label>
+
+        {t.needs.brand && (
+          <div className="field">
+            <span className="label">Brand</span>
+            <Select ariaLabel="Brand" value={brandId} onChange={setBrandId} placeholder="Choose a brand" options={data.options.brands.map((b) => ({ value: b.id, label: b.name }))} />
+          </div>
+        )}
+        {t.needs.account && (
+          <div className="field">
+            <span className="label">Account <em className="muted">optional</em></span>
+            <Select ariaLabel="Account" value={accountId} onChange={setAccountId} options={[{ value: "", label: "Every connected account" }, ...data.options.accounts.map((a) => ({ value: a.id, label: `@${a.username}` }))]} />
+          </div>
+        )}
+        {t.needs.room && (
+          <div className="field">
+            <span className="label">Chat room</span>
+            <Select ariaLabel="Chat room" value={roomId} onChange={setRoomId} placeholder="Choose a room" options={data.options.rooms.map((r) => ({ value: r.id, label: `#${r.name}` }))} />
+          </div>
+        )}
+        {Object.entries(t.settings).map(([k, spec]) => (
+          <label key={k} className="field">
+            <span className="label">{spec.label}</span>
+            <input className="input" type="number" min={spec.min} max={spec.max} value={settings[k] ?? spec.default} onChange={(e) => setSettings((s) => ({ ...s, [k]: e.target.value }))} />
+          </label>
+        ))}
+
+        <div className="field-row">
+          <div className="field">
+            <span className="label">When it runs</span>
+            <Select ariaLabel="When it runs" value={every} onChange={setEvery} options={EVERY} />
+          </div>
+          <label className="field">
+            <span className="label">Attempts</span>
+            <input className="input" type="number" min={LIMITS.maxAttempts.min} max={LIMITS.maxAttempts.max} value={maxAttempts} onChange={(e) => setMaxAttempts(e.target.value)} />
+          </label>
+        </div>
+        <label className="field">
+          <span className="label">Time limit per run (seconds)</span>
+          <input className="input" type="number" min={LIMITS.timeoutSeconds.min} max={LIMITS.timeoutSeconds.max} value={timeoutSeconds} onChange={(e) => setTimeoutSeconds(e.target.value)} />
+        </label>
+
+        {missing && <p className="alert alert--error">{missing}</p>}
+        <div className="dlg__actions">
+          <button type="button" className="btn-g" onClick={() => ref.current?.close()}>Cancel</button>
+          <button type="submit" className="btn-d" disabled={busy || Boolean(missing)}>{busy ? "Saving…" : editing ? "Save" : "Create workflow"}</button>
+        </div>
+      </form>
+    </dialog>
+  );
+}
+
+function HistoryDialog({ workflow, workspaceId, canRun, onClose }) {
+  const ref = useRef(null);
+  const [runs, setRuns] = useState(null);
+  const [open, setOpen] = useState(null);
+  const base = `/workspaces/${workspaceId}/workflows`;
+
+  const load = useCallback(async () => {
+    const r = await api(`${base}/${workflow.id}/runs`);
+    setRuns(r.runs);
+    const pick = open?.id ?? r.runs[0]?.id;
+    if (pick) setOpen((await api(`${base}/runs/${pick}`)).run);
+  }, [base, workflow.id, open?.id]);
+
+  useEffect(() => {
+    ref.current?.showModal();
+  }, []);
+  useEffect(() => {
+    load().catch((err) => toast.error("Couldn't load runs", { body: err.message }));
+  }, [load]);
+  // Refresh while anything is still going.
+  const active = runs?.some((r) => RUN_STATUSES[r.status]?.active);
+  useEffect(() => {
+    if (!active) return;
+    const t = setInterval(() => load().catch(() => {}), 3000);
+    return () => clearInterval(t);
+  }, [active, load]);
+
+  async function cancel(run) {
+    try {
+      await api(`${base}/runs/${run.id}/cancel`, { method: "POST" });
+      toast.info("Run cancelled");
+      load();
+    } catch (err) {
+      toast.error("Couldn't cancel", { body: err.message });
+    }
+  }
+
+  return (
+    <dialog ref={ref} className="dlg wf-history" onClose={onClose} aria-labelledby="wf-hist-title">
+      <div className="dlg__body">
+        <h2 id="wf-hist-title" className="dlg__title">{workflow.name}: runs</h2>
+        {!runs ? (
+          <Skeleton h={120} />
+        ) : !runs.length ? (
+          <p className="muted">No runs yet.</p>
+        ) : (
+          <div className="wf-history__grid">
+            <ul className="wf-runs">
+              {runs.map((r) => (
+                <li key={r.id}>
+                  <button type="button" className={open?.id === r.id ? "is-on" : ""} onClick={async () => setOpen((await api(`${base}/runs/${r.id}`)).run)}>
+                    <StatusTag status={r.status} />
+                    <span className="small">{fmt(r.createdAt)}</span>
+                    <span className="small muted">{r.trigger === "schedule" ? "Scheduled" : r.trigger === "retry" ? `Retry ${r.attempt}` : r.startedBy ? `By ${r.startedBy}` : "By hand"}</span>
+                  </button>
                 </li>
               ))}
             </ul>
-          </section>
-
-          <section className="panel" aria-labelledby="log-title">
-            <h2 id="log-title" className="panel__title">Activity</h2>
-            <ol className="log">
-              {ACTIVITY.map((e) => (
-                <li key={e.time + e.text} className={`log__item is-${e.tone}`}>
-                  <time>{e.time}</time>
-                  <span>{e.text}</span>
-                </li>
-              ))}
-            </ol>
-          </section>
+            {open && (
+              <section className="wf-run">
+                <RunRail run={open} />
+                {open.error && <p className="small wf-error">{open.error}</p>}
+                {open.result && <p className="small muted">Result: {Object.entries(open.result).filter(([, v]) => typeof v !== "object").map(([k, v]) => `${k} ${v}`).join(" · ")}</p>}
+                <ol className="wf-log">
+                  {open.logs.map((l, i) => (
+                    <li key={i} className={`is-${l.level}`}><time>{clock.format(new Date(l.at))}</time> {l.message}</li>
+                  ))}
+                </ol>
+                {canRun && RUN_STATUSES[open.status]?.active && <button type="button" className="btn-q" onClick={() => cancel(open)}>Cancel run</button>}
+              </section>
+            )}
+          </div>
+        )}
+        <div className="dlg__actions">
+          <button type="button" className="btn-d" onClick={() => ref.current?.close()}>Close</button>
         </div>
-
-        <section className="panel" aria-labelledby="packs-title">
-          <h2 id="packs-title" className="panel__title">Industry packs</h2>
-          <p className="panel__sub">Same engine underneath. A pack only changes the integrations, templates, permissions and wording.</p>
-          <ul className="packs">
-            {INDUSTRY_PACKS.map((p) => (
-              <li key={p.name} className={p.locked ? "is-locked" : ""}>
-                <strong>{p.name}</strong>
-                <span>{p.note}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
       </div>
-    </div>
+    </dialog>
   );
 }
 
 export default function Automations() {
-  return (
-    <AppShell sample>
-      <AutomationsView />
+  const session = useSession();
+  const { me, workspace, error: meError } = useWorkspace(Boolean(session));
+  const [data, setData] = useState(null);
+  const [dialog, setDialog] = useState(null);
+  const [history, setHistory] = useState(null);
+  const [checks, setChecks] = useState({});
+  const [busy, setBusy] = useState("");
+  const base = workspace ? `/workspaces/${workspace.id}/workflows` : null;
+
+  const load = useCallback(() => {
+    if (!base) return;
+    api(base)
+      .then(setData)
+      .catch((err) => {
+        toast.error("Couldn't load workflows", { body: err.message });
+        setData({ workflows: [], types: [], options: { brands: [], accounts: [], rooms: [] } });
+      });
+  }, [base]);
+  useEffect(load, [load]);
+
+  const anyActive = data?.workflows.some((w) => RUN_STATUSES[w.lastRun?.status]?.active);
+  useEffect(() => {
+    if (!anyActive) return;
+    const t = setInterval(load, 4000);
+    return () => clearInterval(t);
+  }, [anyActive, load]);
+
+  const upsert = (w) => setData((d) => ({ ...d, workflows: d.workflows.some((x) => x.id === w.id) ? d.workflows.map((x) => (x.id === w.id ? w : x)) : [...d.workflows, w] }));
+
+  async function runNow(w) {
+    setBusy(`run:${w.id}`);
+    try {
+      await api(`${base}/${w.id}/run`, { method: "POST" });
+      toast.success(`${w.name} queued`, { body: "It starts in a moment. Open Runs to follow it." });
+      setTimeout(load, 1200);
+    } catch (err) {
+      toast.error("Couldn't start it", { body: err.message });
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function preflight(w) {
+    setBusy(`check:${w.id}`);
+    try {
+      const r = await api(`${base}/${w.id}/preflight`, { method: "POST" });
+      setChecks((c) => ({ ...c, [w.id]: r }));
+    } catch (err) {
+      toast.error("Couldn't check it", { body: err.message });
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function togglePause(w) {
+    try {
+      const r = await api(`${base}/${w.id}`, { method: "PATCH", body: { paused: !w.paused } });
+      upsert(r.workflow);
+      toast.info(r.workflow.paused ? `${w.name} paused` : `${w.name} resumed`);
+    } catch (err) {
+      toast.error("Couldn't update", { body: err.message });
+    }
+  }
+
+  async function remove(w) {
+    if (!(await confirmAction({ title: `Delete ${w.name}?`, body: "Its run history is deleted too.", action: "Delete", danger: true }))) return;
+    try {
+      await api(`${base}/${w.id}`, { method: "DELETE" });
+      setData((d) => ({ ...d, workflows: d.workflows.filter((x) => x.id !== w.id) }));
+    } catch (err) {
+      toast.error("Couldn't delete", { body: err.message });
+    }
+  }
+
+  const shell = (children) => (
+    <AppShell
+      eyebrow={workspace?.name ?? "Automations"}
+      title="Automations"
+      actions={data?.canManage && data.types.length ? <button type="button" className="btn-d" onClick={() => setDialog({})}><Icon name="plus" size={15} /> New workflow</button> : null}
+    >
+      {children}
     </AppShell>
+  );
+  if (meError) return shell(<p className="alert alert--error">{meError}</p>);
+  if (!me || !data) return shell(<div className="wf-grid">{[0, 1, 2].map((n) => <div key={n} className="box"><Skeleton h={16} w="50%" /><Skeleton h={12} w="80%" style={{ marginTop: 12 }} /></div>)}</div>);
+
+  const list = data.workflows;
+  const n = (f) => list.filter(f).length;
+
+  return shell(
+    <>
+      <div className="stat-strip rise">
+        <div><p className="label">Workflows</p><strong>{list.length}</strong></div>
+        <div><p className="label">On a schedule</p><strong>{n((w) => w.trigger?.kind === "interval" && !w.paused)}</strong></div>
+        <div><p className="label">Running now</p><strong>{n((w) => RUN_STATUSES[w.lastRun?.status]?.active)}</strong></div>
+        <div><p className="label">Last run failed</p><strong>{n((w) => w.lastRun?.status === "FAILED")}</strong></div>
+      </div>
+
+      {list.length === 0 ? (
+        <div className="box empty-hero rise">
+          <span className="empty-hero__icon"><Icon name="automations" size={22} /></span>
+          <h2>No workflows yet</h2>
+          <p className="muted">A workflow runs one job on Esvyra's worker, by hand or on a schedule, with checks before it starts and a log of every run.</p>
+          <ul className="wf-type-list">{data.types.map((t) => <li key={t.id}><strong>{t.name}</strong> <span className="muted">· {t.description}</span></li>)}</ul>
+          {data.canManage ? <button type="button" className="btn-d" onClick={() => setDialog({})}>Create the first workflow</button> : <p className="small muted">A Manager or above creates workflows.</p>}
+        </div>
+      ) : (
+        <div className="wf-grid">
+          {list.map((w, i) => {
+            const t = workflowType(w.type);
+            const target = w.brand?.name ?? (w.account ? `@${w.account.username}` : null) ?? (w.room ? `#${w.room.name}` : null) ?? (t?.needs.account ? "Every connected account" : null);
+            const c = checks[w.id];
+            const active = RUN_STATUSES[w.lastRun?.status]?.active;
+            return (
+              <article key={w.id} className={`box wf-card rise${w.paused ? " is-paused" : ""}`} style={{ "--i": i }}>
+                <div className="wf-card__head">
+                  <div>
+                    <h2 className="wf-card__name">{w.name}</h2>
+                    <p className="small muted">{t?.name ?? w.type}{target ? ` · ${target}` : ""}</p>
+                  </div>
+                  {w.paused ? <span className="tone tone--muted">Paused</span> : <StatusTag status={w.lastRun?.status} />}
+                </div>
+                <dl className="wf-facts">
+                  <div><dt>Schedule</dt><dd>{describeTrigger(w.trigger)}</dd></div>
+                  <div><dt>Next run</dt><dd>{w.paused ? "Paused" : w.nextRunAt ? fmt(w.nextRunAt) : "When started"}</dd></div>
+                  <div><dt>Last run</dt><dd>{w.lastRun ? fmt(w.lastRun.createdAt) : "Never"}</dd></div>
+                  <div><dt>Attempts · limit</dt><dd>{w.maxAttempts} · {w.timeoutSeconds}s</dd></div>
+                </dl>
+                {w.lastRun?.status === "FAILED" && w.lastRun.error && <p className="small wf-error">{w.lastRun.error}</p>}
+                {c && (
+                  <ul className={`wf-checks${c.ready ? " is-ready" : ""}`} aria-label="Preflight checks">
+                    {c.checks.map((x, k) => <li key={k} className={x.ok ? "is-ok" : "is-bad"}>{x.ok ? "✓" : "✗"} {x.text}</li>)}
+                  </ul>
+                )}
+                <div className="wf-card__actions">
+                  {data.canRun && <button type="button" className="btn-d btn-sm" onClick={() => runNow(w)} disabled={busy === `run:${w.id}` || active}>{active ? "Running…" : "Run now"}</button>}
+                  {data.canRun && <button type="button" className="btn-q" onClick={() => preflight(w)} disabled={busy === `check:${w.id}`}>Check</button>}
+                  <button type="button" className="btn-q" onClick={() => setHistory(w)}>Runs</button>
+                  <span style={{ flex: 1 }} />
+                  {data.canManage && <button type="button" className="btn-q" onClick={() => togglePause(w)}>{w.paused ? "Resume" : "Pause"}</button>}
+                  {data.canManage && <button type="button" className="btn-q" onClick={() => setDialog(w)}>Edit</button>}
+                  {data.canManage && <button type="button" className="btn-q" onClick={() => remove(w)} aria-label={`Delete ${w.name}`}><Icon name="trash" size={13} /></button>}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+
+      <p className="small muted wf-foot">
+        Workflows run on Esvyra's server through official APIs and Esvyra's own features. Paired <Link to="/app/devices">devices</Link> don't take workflow steps yet.
+        Model automations stay on <Link to="/app/creators">AI models</Link>.
+      </p>
+
+      {dialog && <WorkflowDialog workflow={dialog} data={data} workspaceId={workspace.id} onClose={() => setDialog(null)} onSaved={upsert} />}
+      {history && <HistoryDialog workflow={history} workspaceId={workspace.id} canRun={data.canRun} onClose={() => { setHistory(null); load(); }} />}
+    </>,
   );
 }
