@@ -104,6 +104,8 @@ model Workspace {
   integrations IntegrationConnection[]
   socialBrands SocialBrand[]
   externalAccounts ExternalAccount[]
+  workflows    Workflow[]
+  workflowRuns WorkflowRun[]
 
   @@map("workspaces")
 }
@@ -131,6 +133,8 @@ model User {
   driveConnections DriveConnection[]
   integrationsConnected IntegrationConnection[]
   externalAccountsConnected ExternalAccount[]
+  workflowsCreated Workflow[]    @relation("WorkflowCreatedBy")
+  workflowRunsStarted WorkflowRun[] @relation("WorkflowRunStartedBy")
 
   @@map("users")
 }
@@ -266,6 +270,7 @@ model SocialBrand {
 
   workspace  Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   account    ExternalAccount? @relation(fields: [accountId], references: [id], onDelete: SetNull)
+  workflows  Workflow[]
   posts      SocialPost[]
   automation CreatorAutomation?
 
@@ -432,6 +437,8 @@ model Device {
 
   workspace Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   creators  CreatorDevice[]
+  workflows Workflow[]
+  workflowRuns WorkflowRun[]
 
   @@index([workspaceId])
   @@index([pairedAt, lastSeenAt])
@@ -485,6 +492,7 @@ model ChatRoom {
   workspace Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   members   ChatRoomMember[]
   messages  ChatMessage[]
+  workflows Workflow[]
 
   @@index([workspaceId])
   @@map("chat_rooms")
@@ -614,6 +622,7 @@ model ExternalAccount {
   connectedBy User?              @relation(fields: [connectedById], references: [id], onDelete: SetNull)
   credential  AccountCredential?
   brands      SocialBrand[]
+  workflows   Workflow[]
 
   @@unique([workspaceId, provider, externalId])
   @@index([workspaceId, status])
@@ -633,4 +642,104 @@ model AccountCredential {
   account ExternalAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
 
   @@map("account_credentials")
+}
+
+// ---------- Workflows ----------
+
+// QUEUED -> VALIDATING (preflight) -> RUNNING -> COMPLETED | FAILED.
+// CANCELLED can happen from any of the first three. Pausing is per workflow.
+enum WorkflowRunStatus {
+  QUEUED
+  VALIDATING
+  RUNNING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+// A reusable, workspace-level automation. `type` is one of the step types in
+// shared/workflows.js; the optional links say what it works on.
+model Workflow {
+  id             String    @id @default(uuid()) @db.Uuid
+  workspaceId    String    @db.Uuid
+  name           String
+  type           String
+  settings       Json      @default("{}")
+  // { kind: "manual" } or { kind: "interval", everyMinutes }
+  trigger        Json      @default("{\"kind\":\"manual\"}")
+  paused         Boolean   @default(false)
+  brandId        String?   @db.Uuid
+  accountId      String?   @db.Uuid
+  deviceId       String?   @db.Uuid
+  roomId         String?   @db.Uuid
+  maxAttempts    Int       @default(1)
+  timeoutSeconds Int       @default(300)
+  nextRunAt      DateTime?
+  lastRunAt      DateTime?
+  createdById    String?   @db.Uuid
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  workspace Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  brand     SocialBrand?     @relation(fields: [brandId], references: [id], onDelete: SetNull)
+  account   ExternalAccount? @relation(fields: [accountId], references: [id], onDelete: SetNull)
+  device    Device?          @relation(fields: [deviceId], references: [id], onDelete: SetNull)
+  room      ChatRoom?        @relation(fields: [roomId], references: [id], onDelete: SetNull)
+  createdBy User?            @relation("WorkflowCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  runs      WorkflowRun[]
+
+  @@index([workspaceId])
+  @@index([paused, nextRunAt])
+  @@index([brandId])
+  @@index([accountId])
+  @@index([deviceId])
+  @@index([roomId])
+  @@index([createdById])
+  @@map("workflows")
+}
+
+// One execution of a workflow. At most one active run per workflow and per
+// device (partial unique indexes in the migration).
+model WorkflowRun {
+  id            String            @id @default(uuid()) @db.Uuid
+  workflowId    String            @db.Uuid
+  workspaceId   String            @db.Uuid
+  status        WorkflowRunStatus @default(QUEUED)
+  trigger       String            @default("manual")
+  attempt       Int               @default(1)
+  deviceId      String?           @db.Uuid
+  checks        Json?
+  result        Json?
+  error         String?
+  startedById   String?           @db.Uuid
+  startedAt     DateTime?
+  endedAt       DateTime?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  workflow  Workflow  @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  device    Device?   @relation(fields: [deviceId], references: [id], onDelete: SetNull)
+  startedBy User?     @relation("WorkflowRunStartedBy", fields: [startedById], references: [id], onDelete: SetNull)
+  logs      WorkflowRunLog[]
+
+  @@index([workflowId, createdAt])
+  @@index([workspaceId, status])
+  @@index([status, createdAt])
+  @@index([deviceId])
+  @@index([startedById])
+  @@map("workflow_runs")
+}
+
+model WorkflowRunLog {
+  id      String   @id @default(uuid()) @db.Uuid
+  runId   String   @db.Uuid
+  at      DateTime @default(now())
+  level   String   @default("info")
+  message String
+
+  run WorkflowRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@index([runId, at])
+  @@map("workflow_run_logs")
 }

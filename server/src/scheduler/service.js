@@ -7,6 +7,7 @@ import { signedMediaUrl } from "./media.js";
 import { runDueAutomations } from "./automations.js";
 import { refreshDueAccounts } from "../lib/accounts/index.js";
 import { markStaleDevicesOffline } from "../routes/devices.js";
+import { tick as runWorkflows } from "../workflows/engine.js";
 import { checkStatus, handOff, PUBLISHERS, publishNow } from "./publishers/index.js";
 
 const MAX_ATTEMPTS = 3;
@@ -242,6 +243,7 @@ export async function tick(now = new Date()) {
     await publishDue(now);
     await confirmHandedOff(now);
     await runDueAutomations(now);
+    await runWorkflows(now).catch((err) => console.error("[workflows] tick failed:", err));
   } catch (err) {
     console.error("[scheduler] tick failed:", err);
   } finally {
