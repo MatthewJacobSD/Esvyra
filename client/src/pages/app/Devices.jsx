@@ -238,31 +238,38 @@ export default function Devices() {
           {shown.map((d, i) => {
             const s = STATUS[d.status] ?? STATUS.offline;
             return (
-              <article key={d.id} className="device rise" style={{ "--i": i }}>
-                <div className="device__top">
+              <article key={d.id} className="dcard rise" style={{ "--i": i }}>
+                <div className="dcard__head">
                   <Phone os={d.os} brand={d.brand} />
-                  <span className={`tone ${s.tone}`}>{s.label}</span>
+                  <div className="dcard__id">
+                    <h2 className="dcard__name" title={d.name}>{d.name}</h2>
+                    <p className="dcard__model">
+                      <span>{brandById(d.brand)?.name ?? "Other"} · {d.model || "Unknown model"}</span>
+                      <span className="dcard__os">{d.os === "ios" ? "iOS" : "Android"}</span>
+                    </p>
+                  </div>
+                  <span className={`tone ${s.tone} dcard__status`}>{s.label}</span>
                 </div>
-                <h2 className="device__name">{d.name}</h2>
-                <p className="device__model">{brandById(d.brand)?.name ?? "Other"} · {d.model || "Unknown model"} · {d.os === "ios" ? "iOS" : "Android"}</p>
-                <button type="button" className="device__serial" onClick={() => copy(d.serial)} title="Copy serial">
-                  <code>{d.serial || "No serial"}</code>
-                  <Icon name="copy" size={13} />
-                </button>
-                <p className="device__seen small muted">{seen(d.lastSeenAt)}</p>
+                <div className="dcard__meta">
+                  <button type="button" className="dcard__serial" onClick={() => copy(d.serial)} title="Copy serial">
+                    <code>{d.serial || "No serial"}</code>
+                    <Icon name="copy" size={13} />
+                  </button>
+                  <p className="dcard__seen small muted">{seen(d.lastSeenAt)}</p>
+                </div>
                 {d.models?.length > 0 && (
-                  <p className="device__models">
+                  <p className="dcard__models">
                     <span className="label">Models</span>
                     {d.models.map((m) => (
-                      <Link key={m.id} to="/app/creators" className="device__model-chip" title={`${m.name} runs on this phone`}>
-                        <span className="device__model-face">{m.avatarUrl ? <img src={m.avatarUrl} alt="" /> : m.name[0]}</span>
+                      <Link key={m.id} to="/app/creators" className="dcard__model-chip" title={`${m.name} runs on this phone`}>
+                        <span className="dcard__model-face">{m.avatarUrl ? <img src={m.avatarUrl} alt="" /> : m.name[0]}</span>
                         {m.name}
                       </Link>
                     ))}
                   </p>
                 )}
                 {canEdit && (
-                  <div className="device__actions">
+                  <div className="dcard__actions">
                     <Select
                       size="sm"
                       ariaLabel={`Status of ${d.name}`}
