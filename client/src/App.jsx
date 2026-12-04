@@ -22,11 +22,8 @@ const Workspace = lazy(() => import("./pages/app/Workspace.jsx"));
 const Profile = lazy(() => import("./pages/app/Profile.jsx"));
 const Team = lazy(() => import("./pages/app/Team.jsx"));
 const Submissions = lazy(() => import("./pages/app/Submissions.jsx"));
-const Campaigns = lazy(() => import("./pages/app/Campaigns.jsx"));
 const Tasks = lazy(() => import("./pages/app/Tasks.jsx"));
 const Creators = lazy(() => import("./pages/app/Creators.jsx"));
-const Payouts = lazy(() => import("./pages/app/Payouts.jsx"));
-const Organisations = lazy(() => import("./pages/app/Organisations.jsx"));
 const Devices = lazy(() => import("./pages/app/Devices.jsx"));
 const Onboarding = lazy(() => import("./pages/app/Onboarding.jsx"));
 const Chat = lazy(() => import("./pages/app/Chat.jsx"));
@@ -50,11 +47,8 @@ const ROUTES = {
   "/app/revenue": Revenue,
   "/app/team": Team,
   "/app/submissions": Submissions,
-  "/app/campaigns": Campaigns,
   "/app/tasks": Tasks,
   "/app/creators": Creators,
-  "/app/payouts": Payouts,
-  "/app/organisations": Organisations,
   "/app/devices": Devices,
   "/app/onboarding": Onboarding,
   "/app/chat": Chat,

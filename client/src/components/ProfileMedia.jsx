@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { BANNER_PRESETS, bannerOf, changeAvatar, changeBanner, chooseBannerPreset, removeAvatar } from "../lib/profileMedia.js";
-import { checkFile, friendlyStorageError, LIMITS } from "../lib/storage.js";
+import { friendlyStorageError } from "../lib/storage.js";
 import { toast } from "./feedback/toast.js";
 import ImageCropper from "./ImageCropper.jsx";
 import "./media.css";
@@ -62,8 +62,8 @@ function useImageFlow(kind, user) {
 
   function pick(f) {
     if (!f) return;
-    const problem = checkFile(f, { allowVideo: false, maxImage: LIMITS.image * 2 });
-    if (problem) return toast.error("Can't use that file", { body: problem });
+    // Any size is fine: the cropper re-encodes it to a small WebP or JPEG.
+    if (!f.type.startsWith("image/")) return toast.error("Can't use that file", { body: `${f.name} isn't an image.` });
     setError("");
     setProgress(0);
     setFile(f);

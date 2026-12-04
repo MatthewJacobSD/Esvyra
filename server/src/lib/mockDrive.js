@@ -62,8 +62,10 @@ export function mockDrive() {
         return { data: { id } };
       },
 
-      async update({ fileId, addParents, removeParents, requestBody = {} }) {
+      async update({ fileId, addParents, removeParents, requestBody = {}, media }) {
         const meta = await readMeta(fileId);
+        if (typeof requestBody.name === "string") meta.name = requestBody.name;
+        if (media?.body) await pipeline(media.body, createWriteStream(blobPath(fileId)));
         if (removeParents) meta.parents = meta.parents.filter((p) => !String(removeParents).split(",").includes(p));
         if (addParents) meta.parents.push(...String(addParents).split(","));
         if (typeof requestBody.trashed === "boolean") meta.trashed = requestBody.trashed;

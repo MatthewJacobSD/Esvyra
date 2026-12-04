@@ -31,11 +31,21 @@ Muted text is Foam at 66%, faint text at 52% (both pass 4.5:1 on Ink for body si
 
 ## Spacing and shape
 
-Scale: 4, 8, 12, 16, 24, 32, 48, 64, 96, 128, 160px. Nothing in between. Sections are 96px apart on desktop, 64px on phone. Card padding 16–24px. Radius: 4px tags and inputs, 6px buttons, 8px cards and panels. Nothing rounder except avatars.
+Scale: 4, 8, 12, 16, 24, 32, 48, 64, 96, 128, 160px. Nothing in between. Sections are 96px apart on desktop, 64px on phone. Card padding 16–24px. Radius scale: 6px tags, 8px buttons and inputs, 12px cards, 16px large panels (board columns, chat, dialogs). Pills (999px) only for status tones, counts and badges. Nothing else is rounder, except avatars.
 
 ## Layout
 
-Left-aligned on a 12-column grid, max width 1200px, 24px gutters. Text columns stop at 64 characters. Hairline borders separate things; shadows only on floating layers (menus, dialogs). Motion is under 300ms and only explains a change (a fade on page load, a progress bar filling). Nothing bounces or lifts on hover.
+Left-aligned on a 12-column grid, max width 1200px, 24px gutters. Text columns stop at 64 characters. Hairline borders separate things. Surfaces get a soft, low shadow plus a 1px top highlight so they sit above the canvas; floating layers (menus, dialogs, toasts) get the deeper pop shadow. Motion is under 300ms and only explains a change (a fade on page load, a progress bar filling). In the signed-in app, interactive cards may rise 1px on hover; nothing bounces.
+
+## App surfaces (signed-in app)
+
+Tokens live in `client/src/components/app/app-v2.css` and are defined for both themes: `--raise` (card surface), `--wash`/`--wash-2` (hover and selected fills), `--shadow-1`, `--shadow-2`, `--shadow-pop`, `--hl` (top highlight), radii `--r-sm` 6, `--r` 8, `--r-lg` 12, `--r-xl` 16. Never hard-code `rgba(...)` for a surface or text colour; mix from a token with `color-mix(in srgb, var(--token) N%, transparent)` so light and dark both work.
+
+- Dropdowns: always the shared `Select` component (`components/app/Select.jsx`), never a native `<select>`. It supports icons (brand marks, status dots), hints, groups and search.
+- Brand logos: `BrandIcon` (Simple Icons). Very dark or white marks render in the text colour so they show in both themes.
+- Dialogs: `<dialog class="dlg">` with `dlg__body`, `dlg__title`, `dlg__actions`.
+- Empty states: `.empty-hero` with one icon, one line, one action.
+- Status: `.tone--*` pills, always with a word, never colour alone.
 
 ## Homepage outline (in this order, nothing else)
 
@@ -63,7 +73,7 @@ One style: real dusk landscape photography, calm, warm horizon light, no people 
 - Gradient text in headings, or more than one accent colour in one area.
 - Emoji or sparkle glyphs (✦ ✨ 🚀) as icons or separators.
 - Invented stats or claims (10x, 99.9%, "3.2× return"), fake testimonials, or logo walls of customers or integrations we don't have.
-- Pill-shaped cards, radii over 8px, hover lifts, glow shadows.
+- Pill-shaped cards, radii over 16px, glow shadows. Hover lifts on the marketing site.
 - Inter, or more than three typefaces.
 - Placeholder buttons that pretend to work ("Report sent!") when nothing happened.
 

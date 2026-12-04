@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import AppShell from "../../components/app/AppShell.jsx";
 import Icon from "../../components/app/icons.jsx";
+import Select from "../../components/app/Select.jsx";
 import { toast } from "../../components/feedback/toast.js";
 import { CLIENTS, HEALTH, euro } from "../../data/demo.js";
 
@@ -32,11 +33,7 @@ export default function Clients() {
             <button key={k} type="button" className={health === k ? "is-active" : ""} aria-pressed={health === k} onClick={() => setHealth(k)}>{l}</button>
           ))}
         </div>
-        <select className="input" value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort clients">
-          <option value="mrr">Sort: revenue</option>
-          <option value="progress">Sort: progress</option>
-          <option value="name">Sort: name</option>
-        </select>
+        <Select size="sm" ariaLabel="Sort clients" value={sort} onChange={setSort} options={[{ value: "mrr", label: "Sort: revenue" }, { value: "progress", label: "Sort: progress" }, { value: "name", label: "Sort: name" }]} />
         <div className="seg" role="group" aria-label="View">
           {["cards", "table"].map((v) => (
             <button key={v} type="button" className={view === v ? "is-active" : ""} aria-pressed={view === v} onClick={() => setView(v)}>{v === "cards" ? "Cards" : "Table"}</button>
