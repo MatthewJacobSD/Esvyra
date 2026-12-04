@@ -34,3 +34,46 @@
 .model-avatar--edit:hover { border-color: var(--gold); }
 .model-avatar__cam { position: absolute; right: -2px; bottom: -2px; display: grid; place-items: center; width: 26px; height: 26px; border: 2px solid var(--raise); border-radius: 50%; background: var(--gold); color: var(--gold-ink); }
 .model-form__head { display: flex; align-items: flex-end; gap: 1rem; }
+
+/* Model automation: the card summary and the settings dialog. */
+.model__auto { display: grid; gap: 0.35rem; padding-top: 0.7rem; border-top: 1px solid var(--line); }
+.model__auto-top { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.model__auto-line { margin: 0; }
+
+.esv-mini { display: inline-flex; gap: 3px; }
+.esv-mini span { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 5px; font-family: var(--font-mono); font-size: 0.62rem; font-weight: 700; color: var(--faint); background: color-mix(in srgb, var(--foam) 5%, transparent); }
+.esv-mini .is-done, .esv-rail__step.is-done .esv-rail__letter { color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, transparent); }
+.esv-mini .is-warn, .esv-rail__step.is-warn .esv-rail__letter { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); }
+.esv-mini .is-fail, .esv-rail__step.is-fail .esv-rail__letter { color: var(--bad); background: color-mix(in srgb, var(--bad) 14%, transparent); }
+
+.dlg--lg { width: min(720px, calc(100vw - 2rem)); }
+.auto-dlg__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.auto-dlg__head p { margin: 0.35rem 0 0; }
+.auto-dlg__on { display: inline-flex; align-items: center; gap: 0.5rem; flex: none; padding-top: 0.3rem; }
+.auto-dlg__on .label { margin: 0; }
+.auto-dlg__status { display: grid; gap: 0.6rem; justify-items: start; padding: 0.9rem 1rem; border: 1px solid var(--line); border-radius: var(--r-lg, 12px); background: color-mix(in srgb, var(--foam) 3%, transparent); }
+.auto-dlg__run { margin-right: auto; }
+
+.esv-rail { display: grid; gap: 0.45rem; margin: 0; padding: 0; list-style: none; width: 100%; }
+.esv-rail__step { display: flex; align-items: flex-start; gap: 0.6rem; font-size: 0.84rem; color: var(--muted); }
+.esv-rail__step strong { color: var(--foam); font-weight: 600; margin-right: 0.25rem; }
+.esv-rail__letter { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; font-family: var(--font-mono); font-size: 0.74rem; font-weight: 700; color: var(--faint); background: color-mix(in srgb, var(--foam) 5%, transparent); }
+.esv-rail__text { padding-top: 0.2rem; line-height: 1.45; }
+
+.auto-sec { display: grid; gap: 0.6rem; margin: 0; padding: 0.9rem 0 0; border: 0; border-top: 1px solid var(--line); min-width: 0; }
+.auto-sec__head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; width: 100%; padding: 0; float: left; }
+.auto-sec__head + * { clear: both; }
+.auto-sec__name { font-size: 0.95rem; font-weight: 650; }
+.auto-sec__hint { margin: 0; }
+.auto-checks { display: flex; flex-wrap: wrap; gap: 0.6rem 1.2rem; }
+.auto-num { max-width: 220px; }
+.auto-preview { margin: 0; padding: 0.7rem 0.85rem; border: 1px dashed var(--line-2); border-radius: var(--r); background: color-mix(in srgb, var(--foam) 3%, transparent); font-family: var(--font-mono); font-size: 0.76rem; line-height: 1.5; color: var(--muted); white-space: pre-wrap; }
+
+.auto-phones { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0.45rem; margin: 0; padding: 0; list-style: none; }
+.auto-phone { display: flex; align-items: center; gap: 0.55rem; padding: 0.55rem 0.7rem; border: 1px solid var(--line); border-radius: var(--r); cursor: pointer; transition: border-color 0.15s var(--ease), background 0.15s var(--ease); }
+.auto-phone:hover { border-color: var(--line-2); }
+.auto-phone.is-on { border-color: color-mix(in srgb, var(--gold) 45%, transparent); background: color-mix(in srgb, var(--gold) 6%, transparent); }
+.auto-phone input, .app .field .auto-phone input { flex: none; width: 16px; height: 16px; margin: 0; padding: 0; accent-color: var(--gold); }
+.auto-phone__name { flex: 1; min-width: 0; display: grid; font-size: 0.85rem; font-weight: 550; }
+.auto-phone__name small { font-family: var(--font-mono); font-size: 0.68rem; font-weight: 400; color: var(--faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 560px) { .auto-dlg__head { flex-direction: column; } }

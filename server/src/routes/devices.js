@@ -23,10 +23,14 @@ function dto(d) {
     serial: d.serial,
     status: d.status,
     lastSeenAt: d.lastSeenAt,
+    models: (d.creators ?? []).map((l) => ({ id: l.creator.id, name: l.creator.name, avatarUrl: l.creator.avatarUrl })),
     createdAt: d.createdAt,
     updatedAt: d.updatedAt,
   };
 }
+
+// The AI models assigned to each phone (set from the model's automation).
+const withModels = { creators: { include: { creator: { select: { id: true, name: true, avatarUrl: true } } }, orderBy: { createdAt: "asc" } } };
 
 const text = (v, max) => String(v ?? "").trim().replace(/\s+/g, " ").slice(0, max);
 
@@ -58,7 +62,11 @@ async function load(req) {
 }
 
 devices.get("/", async (req, res) => {
-  const items = await prisma.device.findMany({ where: { workspaceId: req.workspace.id }, orderBy: { createdAt: "desc" } });
+  const items = await prisma.device.findMany({
+    where: { workspaceId: req.workspace.id },
+    include: withModels,
+    orderBy: { createdAt: "desc" },
+  });
   res.json({ devices: items.map(dto) });
 });
 
@@ -88,13 +96,13 @@ devices.patch("/:deviceId", canEdit, async (req, res) => {
   }
   if (body.status !== undefined && STATUSES.includes(body.status)) data.status = body.status;
   if (body.regenerateSerial) data.serial = await uniqueSerial(req.workspace.id, data.brand ?? existing.brand);
-  const updated = await prisma.device.update({ where: { id: existing.id }, data });
+  const updated = await prisma.device.update({ where: { id: existing.id }, data, include: withModels });
   res.json({ device: dto(updated) });
 });
 
 devices.post("/:deviceId/heartbeat", async (req, res) => {
   const existing = await load(req);
-  const updated = await prisma.device.update({ where: { id: existing.id }, data: { status: "online", lastSeenAt: new Date() } });
+  const updated = await prisma.device.update({ where: { id: existing.id }, data: { status: existing.status === "busy" ? "busy" : "online", lastSeenAt: new Date() }, include: withModels });
   res.json({ device: dto(updated) });
 });
 

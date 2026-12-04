@@ -259,8 +259,9 @@ model SocialBrand {
   createdAt      DateTime         @default(now())
   updatedAt      DateTime         @updatedAt
 
-  workspace Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  posts     SocialPost[]
+  workspace  Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  posts      SocialPost[]
+  automation CreatorAutomation?
 
   @@index([workspaceId])
   @@map("social_brands")
@@ -362,8 +363,10 @@ model Creator {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  payouts   Payout[]
+  workspace  Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  payouts    Payout[]
+  devices    CreatorDevice[]
+  automation CreatorAutomation?
 
   @@index([workspaceId])
   @@map("creators")
@@ -401,10 +404,47 @@ model Device {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  workspace Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  creators  CreatorDevice[]
 
   @@index([workspaceId])
   @@map("devices")
+}
+
+// Which phones an AI model runs on. A model can use several phones and a phone
+// can carry several models, so one person can look after many at once.
+model CreatorDevice {
+  id        String   @id @default(uuid()) @db.Uuid
+  creatorId String   @db.Uuid
+  deviceId  String   @db.Uuid
+  createdAt DateTime @default(now())
+
+  creator Creator @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  device  Device  @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@unique([creatorId, deviceId])
+  @@index([deviceId])
+  @@map("creator_devices")
+}
+
+// One per model: the scheduler brand it posts through and per-section settings
+// (see shared/modelAutomation.js). Runs on its own once the brand's integration is on.
+model CreatorAutomation {
+  id          String    @id @default(uuid()) @db.Uuid
+  creatorId   String    @unique @db.Uuid
+  brandId     String?   @unique @db.Uuid
+  enabled     Boolean   @default(false)
+  settings    Json      @default("{}")
+  lastRunAt   DateTime?
+  lastResult  Json?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  creator Creator      @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  brand   SocialBrand? @relation(fields: [brandId], references: [id], onDelete: SetNull)
+
+  @@index([enabled, lastRunAt])
+  @@map("creator_automations")
 }
 
 model ChatRoom {

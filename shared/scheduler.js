@@ -6,6 +6,8 @@
 //
 // Everything here is pure: no network, no clock reads except the `from` you pass.
 
+import { styleCaption } from "./modelAutomation.js";
+
 export const DEFAULT_CADENCE = {
   startPerDay: 1, // posts on the first day of the ramp
   rampBy: 1, // extra posts per day after that
@@ -215,15 +217,16 @@ export function withDisclosure(caption, { aiGenerated, label = DEFAULT_AI_LABEL 
 
 /**
  * Assigns the next free slots to queued posts, oldest first.
+ * captions: a model automation's caption section, applied before the AI label.
  * posts: [{ id, caption, ... }]; returns [{ ...post, scheduledFor: ISO, rampDay, finalCaption }].
  */
-export function planQueue(posts, { cadence, from, rampStart, taken, aiGenerated, aiLabel }) {
+export function planQueue(posts, { cadence, from, rampStart, taken, aiGenerated, aiLabel, captions }) {
   const slots = buildSlots(cadence, { from, count: posts.length, rampStart, taken });
   return posts.slice(0, slots.length).map((p, i) => ({
     ...p,
     scheduledFor: slots[i].at.toISOString(),
     local: slots[i].local,
     rampDay: slots[i].day,
-    finalCaption: withDisclosure(p.caption, { aiGenerated, label: aiLabel }),
+    finalCaption: withDisclosure(captions ? styleCaption(p.caption, captions) : p.caption, { aiGenerated, label: aiLabel }),
   }));
 }
