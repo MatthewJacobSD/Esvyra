@@ -1,8 +1,10 @@
+import { pingReason, pingsIn, plainText } from "@esvyra/shared/chatPings";
+import { can } from "@esvyra/shared/roles";
 import { Router } from "express";
 import { prisma } from "../db.js";
 import { requireMember, requireUser, UUID } from "../lib/auth.js";
 import { HttpError } from "../lib/errors.js";
-import { addToRoom, broadcastToRoom, onlineUsers } from "../realtime.js";
+import { addToRoom, broadcastToRoom, onlineUsers, sendToUsers } from "../realtime.js";
 
 // Team chat. Three kinds of room:
 //   team   one per workspace, everyone in the workspace is in it
@@ -124,17 +126,66 @@ chat.get("/rooms/:roomId/messages", async (req, res) => {
   res.json({ messages: messages.reverse().map(messageDto), more: messages.length === 60 });
 });
 
+// Everyone who can read a room, with their workspace role: the whole workspace
+// for the team room, otherwise the room's members.
+async function roomAudience(room) {
+  const members = await prisma.membership.findMany({
+    where: { workspaceId: room.workspaceId, ...(room.kind === "team" ? {} : { user: { chatMemberships: { some: { roomId: room.id } } } }) },
+    select: { userId: true, role: true, user: { select: { name: true, email: true } } },
+  });
+  return members.map((m) => ({ userId: m.userId, role: m.role, name: userName(m.user) }));
+}
+
+// Who a message pings, from the tokens the app wrote for /ping, /pingme,
+// /pingrole and /everyone. Explicit pings reach anyone in the room, the sender
+// included (that's /pingme). Role and @everyone pings skip the sender.
+async function pingTargets(req, room, body) {
+  const pings = pingsIn(body);
+  if (!pings.users.length && !pings.roles.length && !pings.everyone) return null;
+  // Pings that reach every Member (@everyone, @Member, @Member+) are for Mentors and above.
+  const broad = pings.everyone || pings.roles.some((r) => r.role === "MEMBER");
+  if (broad && !can(req.membership.role, "chat.pingEveryone")) {
+    throw new HttpError(403, "Only Mentors and above can ping everyone or all Members");
+  }
+  const audience = await roomAudience(room);
+  const targets = audience
+    .map((p) => ({ ...p, reason: pingReason(pings, p) }))
+    .filter((p) => p.reason && (p.reason === "you" || p.userId !== req.user.id));
+  return { audience, targets };
+}
+
 chat.post("/rooms/:roomId/messages", async (req, res) => {
   const room = await roomFor(req);
   const body = String(req.body?.body ?? "").trim().slice(0, 4000);
   if (!body) throw new HttpError(422, "Write a message first");
+  const pinged = await pingTargets(req, room, body);
   const [msg] = await prisma.$transaction([
     prisma.chatMessage.create({ data: { roomId: room.id, senderId: req.user.id, body }, include: { sender: true } }),
     prisma.chatRoom.update({ where: { id: room.id }, data: { updatedAt: new Date() } }),
   ]);
   const dto = { ...messageDto(msg), clientId: typeof req.body?.clientId === "string" ? req.body.clientId.slice(0, 40) : undefined };
   broadcastToRoom(room.id, "chat.message", { roomId: room.id, message: dto });
-  res.status(201).json({ message: dto });
+  if (pinged?.targets.length) {
+    const nameOf = (id) => pinged.audience.find((p) => p.userId === id)?.name;
+    const sender = userName(msg.sender);
+    const roomName = room.kind === "direct" ? sender : room.name;
+    const preview = plainText(body, nameOf).slice(0, 200);
+    for (const reason of ["you", "role", "everyone"]) {
+      const ids = pinged.targets.filter((t) => t.reason === reason).map((t) => t.userId);
+      if (!ids.length) continue;
+      sendToUsers(req.workspace.id, ids, "chat.ping", {
+        workspaceId: req.workspace.id,
+        roomId: room.id,
+        roomName,
+        roomKind: room.kind,
+        messageId: msg.id,
+        from: { id: req.user.id, name: sender },
+        reason,
+        preview,
+      });
+    }
+  }
+  res.status(201).json({ message: dto, pinged: pinged?.targets.length ?? 0 });
 });
 
 export default chat;

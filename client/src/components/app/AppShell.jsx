@@ -11,6 +11,7 @@ import { PageLoader } from "../brand/Loader.jsx";
 import { toast } from "../feedback/toast.js";
 import Icon from "./icons.jsx";
 import Select from "./Select.jsx";
+import { usePings } from "./usePings.js";
 import { selectWorkspace, useWorkspace } from "./useMe.js";
 import "./app.css";
 import "./app-v2.css";
@@ -109,6 +110,7 @@ export default function AppShell({ title, eyebrow, actions, sample = false, wide
   const { pathname } = useLocation();
   const { me, workspace } = useWorkspace(Boolean(session));
   const pending = usePending(workspace);
+  usePings(workspace?.id, me?.user?.id);
   const [open, setOpen] = useState(false);
 
   useEffect(() => {

@@ -10,6 +10,7 @@
     "./roles": "./roles.js",
     "./scheduler": "./scheduler.js",
     "./devices": "./devices.js",
-    "./creators": "./creators.js"
+    "./creators": "./creators.js",
+    "./chatPings": "./chatPings.js"
   }
 }

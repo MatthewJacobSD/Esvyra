@@ -47,6 +47,7 @@ const MIN_ROLE = {
   "devices.manage": "MANAGER",
   "integrations.manage": "CO_CEO",
   "scheduler.publish": "MENTOR",
+  "chat.pingEveryone": "MENTOR",
 };
 
 export const PERMISSIONS = Object.keys(MIN_ROLE);

@@ -94,3 +94,25 @@
   .chat__back { display: inline-flex; }
   .chat__run-body { max-width: 86%; }
 }
+
+/* Pings: /ping, /pingme, /pingrole, /everyone */
+.ping { display: inline-block; padding: 0 0.3em; border-radius: 5px; background: color-mix(in srgb, var(--gold) 16%, transparent); color: var(--gold); font-weight: 600; white-space: nowrap; }
+.ping.is-mine { background: var(--gold); color: var(--gold-ink); }
+.chat__bubble.is-pinged { border-color: color-mix(in srgb, var(--gold) 60%, transparent); box-shadow: inset 3px 0 0 var(--gold); }
+.chat__badge--ping { background: var(--ink); color: var(--gold); border: 1px solid var(--gold); line-height: 18px; }
+
+.chat__send { position: relative; }
+.slash {
+  position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); z-index: 5;
+  max-height: 300px; margin: 0; padding: 0.35rem; list-style: none; overflow-y: auto;
+  border: 1px solid var(--line-2); border-radius: var(--r-lg); background: var(--raise); box-shadow: var(--shadow-2);
+}
+.slash__item {
+  display: flex; align-items: center; gap: 0.6rem; width: 100%; padding: 0.45rem 0.6rem;
+  border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; font-size: 0.86rem; text-align: left; cursor: pointer;
+}
+.slash__item strong { font-weight: 600; white-space: nowrap; }
+.slash__item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 0.78rem; }
+.slash__item:hover, .slash__item.is-on { background: var(--wash-2); }
+.slash__item.is-on strong { color: var(--gold); }
+.slash__foot { padding: 0.35rem 0.6rem 0.15rem; font-size: 0.7rem; color: var(--faint); }

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { applyCommand, pingReason, plainText } from "@esvyra/shared/chatPings";
 import { roleName } from "@esvyra/shared/roles";
 import AppShell from "../../components/app/AppShell.jsx";
 import Icon from "../../components/app/icons.jsx";
@@ -7,8 +8,10 @@ import Avatar from "../../components/Avatar.jsx";
 import { Skeleton } from "../../components/brand/Loader.jsx";
 import { toast } from "../../components/feedback/toast.js";
 import { api } from "../../lib/api.js";
+import { desktopAlerts, setViewingRoom } from "../../components/app/usePings.js";
 import { connectRealtime, joinRoom, sendTyping, useRealtimeStatus } from "../../lib/realtime.js";
 import { useSession } from "../../lib/useSession.js";
+import { MessageBody, SlashMenu, suggest } from "./ChatPings.jsx";
 import "./Chat.css";
 
 const timeFmt = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
@@ -114,6 +117,10 @@ export default function Chat() {
   const [text, setText] = useState("");
   const [typing, setTyping] = useState({});
   const [unread, setUnread] = useState({});
+  const [pinged, setPinged] = useState({});
+  const [menuIndex, setMenuIndex] = useState(0);
+  const [menuOff, setMenuOff] = useState(false);
+  const [alerts, setAlerts] = useState(desktopAlerts);
   const [composer, setComposer] = useState(false);
   const scroller = useRef(null);
   const stick = useRef(true);
@@ -128,7 +135,9 @@ export default function Chat() {
       setRooms(d.rooms);
       setOnline(d.online ?? []);
       d.rooms.forEach((r) => joinRoom(r.id));
-      setActive((a) => a ?? d.rooms[0]?.id ?? null);
+      // ?room= comes from a ping alert's Open button.
+      const asked = new URLSearchParams(window.location.search).get("room");
+      setActive((a) => a ?? (d.rooms.some((r) => r.id === asked) ? asked : d.rooms[0]?.id ?? null));
     } catch (err) {
       toast.error("Couldn't load conversations", { body: err.message });
       setRooms([]);
@@ -145,6 +154,7 @@ export default function Chat() {
     setMessages(null);
     stick.current = true;
     setUnread((u) => ({ ...u, [active]: 0 }));
+    setPinged((x) => ({ ...x, [active]: false }));
     api(`/workspaces/${workspace.id}/chat/rooms/${active}/messages`)
       .then((d) => {
         setMessages(d.messages);
@@ -181,6 +191,9 @@ export default function Chat() {
           setUnread((u) => ({ ...u, [p.roomId]: (u[p.roomId] ?? 0) + 1 }));
         }
       }
+      if (msg.type === "chat.ping" && p.workspaceId === workspace.id && p.roomId !== activeRef.current) {
+        setPinged((x) => ({ ...x, [p.roomId]: true }));
+      }
       if (msg.type === "chat.typing" && p.roomId === activeRef.current) {
         const id = p.user.id;
         setTyping((t) => ({ ...t, [id]: p.user.name }));
@@ -210,10 +223,19 @@ export default function Chat() {
     requestAnimationFrame(() => el && (el.scrollTop = el.scrollHeight - h));
   }
 
+  // While a room is on screen, ping alerts for it stay quiet.
+  useEffect(() => {
+    setViewingRoom(active);
+    return () => setViewingRoom(null);
+  }, [active]);
+
   async function send(e) {
     e.preventDefault();
-    const body = text.trim();
-    if (!body || !active) return;
+    if (!text.trim() || !active) return;
+    // Slash commands become ping tokens. Unknown names stay in the box to fix.
+    const { body, error } = applyCommand(text, { members: audience, meId });
+    if (error) return toast.error("Ping not sent", { body: error });
+    if (!body) return;
     const clientId = Math.random().toString(36).slice(2);
     const me = members.find((m) => m.userId === meId);
     const optimistic = { id: clientId, clientId, roomId: active, body, sender: { id: meId, name: me?.name || me?.email || "You" }, createdAt: new Date().toISOString(), pending: true };
@@ -221,19 +243,23 @@ export default function Chat() {
     setMessages((ms) => [...(ms ?? []), optimistic]);
     setText("");
     try {
-      const { message } = await api(`/workspaces/${workspace.id}/chat/rooms/${active}/messages`, { method: "POST", body: { body, clientId } });
+      const { message, pinged: count } = await api(`/workspaces/${workspace.id}/chat/rooms/${active}/messages`, { method: "POST", body: { body, clientId } });
       setMessages((ms) => {
         if (ms.some((x) => x.id === message.id)) return ms.filter((x) => x.clientId !== clientId || x.id === message.id);
         return ms.map((x) => (x.clientId === clientId ? message : x));
       });
+      if (body !== text.trim() && count === 0) toast.info("No one was pinged", { body: "Nobody in this conversation matches that ping." });
     } catch (err) {
       setMessages((ms) => ms.map((x) => (x.clientId === clientId ? { ...x, pending: false, failed: true } : x)));
       toast.error("Message not sent", { body: err.message });
+      return;
     }
   }
 
   function onType(e) {
     setText(e.target.value);
+    setMenuOff(false);
+    setMenuIndex(0);
     if (Date.now() - lastTyping.current > 2500) {
       lastTyping.current = Date.now();
       sendTyping(active);
@@ -254,6 +280,34 @@ export default function Chat() {
 
   const groups = useMemo(() => groupMessages(messages ?? []), [messages]);
   const activeRoom = rooms?.find((r) => r.id === active);
+  const myRole = members.find((m) => m.userId === meId)?.role;
+  // Who can be pinged here: everyone for the team room, otherwise the room's members.
+  const audience = useMemo(() => {
+    if (!activeRoom || activeRoom.kind === "team") return members;
+    const ids = new Set(activeRoom.members.map((m) => m.id));
+    return members.filter((m) => ids.has(m.userId));
+  }, [members, activeRoom]);
+  const nameOf = useCallback((id) => {
+    const m = members.find((x) => x.userId === id);
+    return m ? m.name || m.email : null;
+  }, [members]);
+  // Role and @everyone pings skip the sender, the same as the API.
+  const pingsMe = (m) => {
+    if (!myRole) return false;
+    const why = pingReason(m.body, { userId: meId, role: myRole });
+    return why === "you" || (why && m.sender?.id !== meId);
+  };
+  const menu = menuOff ? null : suggest(text, { audience, myRole });
+  const menuAt = menu ? Math.min(menuIndex, menu.length - 1) : 0;
+  const pick = (item) => {
+    setText(item.insert);
+    setMenuIndex(0);
+  };
+  async function turnOnAlerts() {
+    const result = await Notification.requestPermission();
+    setAlerts(result);
+    if (result === "granted") toast.success("Desktop alerts on", { body: "You'll get a notification when someone pings you while Esvyra is in the background." });
+  }
   const whoTyping = Object.values(typing).filter(Boolean);
   const onlineSet = new Set(online);
 
@@ -300,8 +354,9 @@ export default function Chat() {
                       <strong>{r.name}</strong>
                       {r.lastMessage && <time>{when(r.lastMessage.at)}</time>}
                     </span>
-                    <span className="chat__item-last">{r.lastMessage ? `${r.lastMessage.sender}: ${r.lastMessage.body}` : roomSubtitle(r)}</span>
+                    <span className="chat__item-last">{r.lastMessage ? `${r.lastMessage.sender}: ${plainText(r.lastMessage.body, nameOf)}` : roomSubtitle(r)}</span>
                   </span>
+                  {pinged[r.id] && <span className="chat__badge chat__badge--ping" aria-label="You were pinged" title="You were pinged">@</span>}
                   {unread[r.id] > 0 && <span className="chat__badge" aria-label={`${unread[r.id]} unread`}>{unread[r.id]}</span>}
                 </button>
               </li>
@@ -317,6 +372,11 @@ export default function Chat() {
             <h2>{activeRoom?.name ?? "Pick a conversation"}</h2>
             {activeRoom && <p className="chat__sub">{roomSubtitle(activeRoom)}</p>}
           </div>
+          {alerts === "default" && (
+            <button type="button" className="btn-g btn-sm chat__alerts" onClick={turnOnAlerts} title="Get a desktop notification when someone pings you">
+              <Icon name="bell" size={14} /> Ping alerts
+            </button>
+          )}
           <span className={`live live--${live}`} title={live === "open" ? "Messages arrive instantly" : "Reconnecting…"}>
             <span className="live__dot" /> {live === "open" ? "Live" : live === "connecting" ? "Connecting" : "Offline"}
           </span>
@@ -346,8 +406,11 @@ export default function Chat() {
                     <time>{timeFmt.format(new Date(g.items[0].createdAt))}</time>
                   </div>
                   {g.items.map((m) => (
-                    <p key={m.clientId ?? m.id} className={`chat__bubble${m.pending ? " is-pending" : ""}${m.failed ? " is-failed" : ""}`}>
-                      {m.body}
+                    <p
+                      key={m.clientId ?? m.id}
+                      className={`chat__bubble${m.pending ? " is-pending" : ""}${m.failed ? " is-failed" : ""}${pingsMe(m) ? " is-pinged" : ""}`}
+                    >
+                      <MessageBody body={m.body} nameOf={nameOf} meId={meId} myRole={myRole} />
                       {m.failed && <span className="chat__fail"> Not sent</span>}
                     </p>
                   ))}
@@ -363,17 +426,33 @@ export default function Chat() {
 
         {active && (
           <form className="chat__send" onSubmit={send}>
+            {menu && <SlashMenu items={menu} index={menuAt} onPick={pick} />}
             <textarea
               rows={1}
               value={text}
               onChange={onType}
               onKeyDown={(e) => {
+                if (menu) {
+                  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                    e.preventDefault();
+                    const step = e.key === "ArrowDown" ? 1 : -1;
+                    return setMenuIndex((menuAt + step + menu.length) % menu.length);
+                  }
+                  if (e.key === "Tab" || (e.key === "Enter" && !e.shiftKey)) {
+                    e.preventDefault();
+                    return pick(menu[menuAt]);
+                  }
+                  if (e.key === "Escape") {
+                    e.preventDefault();
+                    return setMenuOff(true);
+                  }
+                }
                 if (e.key === "Enter" && !e.shiftKey) {
                   e.preventDefault();
                   e.currentTarget.form.requestSubmit();
                 }
               }}
-              placeholder={`Message ${activeRoom?.kind === "team" ? "the team" : activeRoom?.name ?? ""}`}
+              placeholder={`Message ${activeRoom?.kind === "team" ? "the team" : activeRoom?.name ?? ""}, or type / to ping`}
               aria-label="Message"
               maxLength={4000}
             />
