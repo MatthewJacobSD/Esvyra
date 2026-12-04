@@ -1,6 +1,7 @@
 import { drive as driveApi } from "@googleapis/drive";
 import { OAuth2Client } from "google-auth-library";
 import { HttpError } from "./errors.js";
+import { appUrl } from "./appUrl.js";
 import { MOCK_TOKEN, mockDrive } from "./mockDrive.js";
 import { decrypt, hasSecretKey } from "./secrets.js";
 
