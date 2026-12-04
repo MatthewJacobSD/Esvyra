@@ -14,9 +14,14 @@
   background: var(--ink-2, var(--color-surface));
   color: var(--foam, var(--color-text));
   box-shadow: 0 40px 80px -30px rgba(0, 0, 0, 0.6);
+  /* It renders inside the avatar / cover, so reset what they set on their children. */
+  line-height: 1.5;
+  text-align: left;
+  white-space: normal;
+  letter-spacing: normal;
 }
 .cropper[open] { display: grid; gap: 1rem; animation: pop-in 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
-.cropper::backdrop { background: color-mix(in srgb, var(--ink) 60%, transparent); backdrop-filter: blur(4px); }
+.cropper::backdrop { background: rgb(6 4 14 / 0.6); backdrop-filter: blur(4px); }
 .cropper__title { margin: 0; font-size: 1.2rem; }
 .cropper__hint { margin: 0.25rem 0 0; font-size: 0.85rem; color: var(--muted, var(--color-muted)); }
 .cropper__stage {
