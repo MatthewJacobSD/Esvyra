@@ -171,3 +171,9 @@ export function broadcastToRoom(roomId, type, payload = {}) {
 export function onlineUsers(workspaceId) {
   return online(workspaceId);
 }
+
+// Send to particular people, on every tab they have open in this workspace.
+export function sendToUsers(workspaceId, userIds, type, payload = {}) {
+  const set = new Set(userIds);
+  for (const ws of byWorkspace.get(workspaceId) ?? []) if (set.has(ws.user?.id)) send(ws, type, payload);
+}
