@@ -10,6 +10,7 @@ import { Skeleton } from "../../components/brand/Loader.jsx";
 import { confirmAction } from "../../components/feedback/confirm.jsx";
 import { toast } from "../../components/feedback/toast.js";
 import { api } from "../../lib/api.js";
+import { Link } from "../../lib/router.jsx";
 import { useSession } from "../../lib/useSession.js";
 import "./Devices.css";
 
@@ -256,6 +257,17 @@ export default function Devices() {
                   </button>
                   <p className="dcard__seen small muted">{seen(d.lastSeenAt)}</p>
                 </div>
+                {d.models?.length > 0 && (
+                  <p className="dcard__models">
+                    <span className="label">Models</span>
+                    {d.models.map((m) => (
+                      <Link key={m.id} to="/app/creators" className="dcard__model-chip" title={`${m.name} runs on this phone`}>
+                        <span className="dcard__model-face">{m.avatarUrl ? <img src={m.avatarUrl} alt="" /> : m.name[0]}</span>
+                        {m.name}
+                      </Link>
+                    ))}
+                  </p>
+                )}
                 {canEdit && (
                   <div className="dcard__actions">
                     <Select

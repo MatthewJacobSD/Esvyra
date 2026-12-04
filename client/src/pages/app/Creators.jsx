@@ -13,6 +13,8 @@ import ImageCropper from "../../components/ImageCropper.jsx";
 import { api } from "../../lib/api.js";
 import { BUCKETS, friendlyStorageError, publicUrl, uploadWithProgress } from "../../lib/storage.js";
 import { useSession } from "../../lib/useSession.js";
+import ModelAutomationDialog, { STATE_TONE, StageRail } from "./ModelAutomation.jsx";
+import { STATE_LABELS } from "@esvyra/shared/modelAutomation";
 import "./Creators.css";
 
 const STATUS_TONE = { active: "tone--live", draft: "tone--info", paused: "tone--muted" };
@@ -135,7 +137,9 @@ export default function Creators() {
   const [models, setModels] = useState(null);
   const [filter, setFilter] = useState("all");
   const [dialog, setDialog] = useState(null);
+  const [automating, setAutomating] = useState(null);
   const canEdit = workspace && can(workspace.role, "creators.manage");
+  const canRun = workspace && can(workspace.role, "scheduler.publish");
 
   const load = useCallback(() => {
     if (!workspace) return;
@@ -214,9 +218,23 @@ export default function Creators() {
                 <div><dt>Niche</dt><dd>{m.niche || "—"}</dd></div>
                 <div><dt>Generated with</dt><dd>{m.generator || "—"}</dd></div>
               </dl>
+              {m.automation && (
+                <div className="model__auto">
+                  <div className="model__auto-top">
+                    <span className={`tone ${STATE_TONE[m.automation.state]}`}>{STATE_LABELS[m.automation.state]}</span>
+                    <StageRail stages={m.automation.stages} compact />
+                  </div>
+                  <p className="small muted model__auto-line">
+                    {m.automation.brandName ? `Posts through ${m.automation.brandName}` : "Not linked to a brand"}
+                    {" · "}
+                    {m.automation.deviceIds.length ? `${m.automation.deviceIds.length} phone${m.automation.deviceIds.length === 1 ? "" : "s"}` : "No phones"}
+                  </p>
+                </div>
+              )}
               {canEdit && (
                 <div className="model__actions">
                   <button type="button" className="btn-g btn-sm" onClick={() => setDialog(m)}>Edit</button>
+                  <button type="button" className="btn-g btn-sm" onClick={() => setAutomating(m)}>Automation</button>
                   <button type="button" className="btn-q" onClick={() => remove(m)}>Remove</button>
                 </div>
               )}
@@ -225,6 +243,15 @@ export default function Creators() {
         </div>
       )}
 
+      {automating && (
+        <ModelAutomationDialog
+          model={automating}
+          workspaceId={workspace.id}
+          canRun={canRun}
+          onClose={() => setAutomating(null)}
+          onSaved={(automation) => setModels((ms) => ms.map((x) => (x.id === automating.id ? { ...x, automation } : x)))}
+        />
+      )}
       {dialog && <ModelDialog model={dialog} workspaceId={workspace.id} userId={me.user.id} onClose={() => setDialog(null)} onSaved={upsert} />}
     </>,
   );

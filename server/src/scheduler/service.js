@@ -1,8 +1,10 @@
+import { normalizeSettings, styleCaption } from "@esvyra/shared/modelAutomation";
 import { DEFAULT_CADENCE, localDate, matchCaptions, planQueue, withDisclosure } from "@esvyra/shared/scheduler";
 import { prisma } from "../db.js";
 import { HttpError } from "../lib/errors.js";
 import { googleConfigured, listFolder, moveFile, readCaptionSheet } from "./google.js";
 import { signedMediaUrl } from "./media.js";
+import { runDueAutomations } from "./automations.js";
 import { checkStatus, handOff, PUBLISHERS, publishNow } from "./publishers/index.js";
 
 const MAX_ATTEMPTS = 3;
@@ -10,8 +12,16 @@ const LIST_CAP = 50; // names returned per list in a sync report
 
 export const cadenceOf = (brand) => ({ ...DEFAULT_CADENCE, ...(brand.cadence ?? {}) });
 
+// The caption section of the model automation linked to this brand, when it's on.
+export async function captionStyleFor(brand) {
+  const auto = brand.automation !== undefined ? brand.automation : await prisma.creatorAutomation.findUnique({ where: { brandId: brand.id } });
+  return auto?.enabled ? normalizeSettings(auto.settings).settings.captions : null;
+}
+
 function captionFor(brand, post) {
-  return withDisclosure(post.caption, { aiGenerated: brand.aiGenerated, label: brand.aiLabel });
+  const captions = brand.automation?.enabled ? normalizeSettings(brand.automation.settings).settings.captions : null;
+  const text = captions ? styleCaption(post.caption, captions) : post.caption;
+  return withDisclosure(text, { aiGenerated: brand.aiGenerated, label: brand.aiLabel });
 }
 
 // ---------- Sync: Drive folder + caption Sheet -> queued posts ----------
@@ -81,6 +91,7 @@ export async function planBrand(brand, { limit = 200, from = new Date() } = {}) 
     taken: await takenSlots(brand.id, from),
     aiGenerated: brand.aiGenerated,
     aiLabel: brand.aiLabel,
+    captions: await captionStyleFor(brand),
   });
 }
 
@@ -160,7 +171,7 @@ async function publishDue(now) {
       attempts: { lt: MAX_ATTEMPTS },
       brand: { paused: false, publisher: { in: ["META", "DRY_RUN"] } },
     },
-    include: { brand: true },
+    include: { brand: { include: { automation: true } } },
     orderBy: { scheduledFor: "asc" },
     take: 20,
   });
@@ -225,6 +236,7 @@ export async function tick(now = new Date()) {
   try {
     await publishDue(now);
     await confirmHandedOff(now);
+    await runDueAutomations(now);
   } catch (err) {
     console.error("[scheduler] tick failed:", err);
   } finally {

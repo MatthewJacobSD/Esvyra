@@ -11,6 +11,7 @@
     "./scheduler": "./scheduler.js",
     "./devices": "./devices.js",
     "./creators": "./creators.js",
-    "./chatPings": "./chatPings.js"
+    "./chatPings": "./chatPings.js",
+    "./modelAutomation": "./modelAutomation.js"
   }
 }

@@ -6,6 +6,7 @@ import { driveError, isMockConnection } from "../lib/drive.js";
 import { HttpError } from "../lib/errors.js";
 import { INTEGRATIONS, integrationById, isConfigured, missingEnv } from "../lib/integrations.js";
 import { audit, requirePermission } from "../lib/permissions.js";
+import { syncDeviceStatus } from "../scheduler/automations.js";
 import { scheduleSyncState, syncScheduleToDrive } from "../lib/scheduleSync.js";
 import { stripe } from "../lib/stripe.js";
 
@@ -74,6 +75,8 @@ integrations.post("/:id/connect", requirePermission("integrations.manage"), asyn
     update: { accountLabel: label, connectedById: req.user.id },
   });
   await audit(null, req, "integration.connected", { targetLabel: i.name });
+  // Models linked to a brand on this integration start running on their own.
+  await syncDeviceStatus(req.workspace.id).catch((err) => console.warn("[automations] device status:", err.message));
   res.json({ connected: true });
 });
 
@@ -82,6 +85,7 @@ integrations.delete("/:id", requirePermission("integrations.manage"), async (req
   if (!i) throw new HttpError(404, "Unknown integration");
   const { count } = await prisma.integrationConnection.deleteMany({ where: { workspaceId: req.workspace.id, provider: i.id } });
   if (count) await audit(null, req, "integration.disconnected", { targetLabel: i.name });
+  if (count) await syncDeviceStatus(req.workspace.id).catch((err) => console.warn("[automations] device status:", err.message));
   res.status(204).end();
 });
 
