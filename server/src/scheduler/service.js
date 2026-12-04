@@ -5,6 +5,7 @@ import { HttpError } from "../lib/errors.js";
 import { googleConfigured, listFolder, moveFile, readCaptionSheet } from "./google.js";
 import { signedMediaUrl } from "./media.js";
 import { runDueAutomations } from "./automations.js";
+import { refreshDueAccounts } from "../lib/accounts/index.js";
 import { checkStatus, handOff, PUBLISHERS, publishNow } from "./publishers/index.js";
 
 const MAX_ATTEMPTS = 3;
@@ -234,6 +235,8 @@ export async function tick(now = new Date()) {
   if (running) return;
   running = true;
   try {
+    // Hourly at most: refresh Instagram sign-ins close to expiry, mark run-out ones expired.
+    await refreshDueAccounts(now).catch((err) => console.error("[accounts] refresh step failed:", err));
     await publishDue(now);
     await confirmHandedOff(now);
     await runDueAutomations(now);

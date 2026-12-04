@@ -8,7 +8,7 @@
 export const ROLES = [
   { id: "CEO", name: "CEO", rank: 5, summary: "Owns the workspace. Billing, Drive, settings and every role." },
   { id: "CO_CEO", name: "Co-CEO", rank: 4, summary: "Runs the workspace with the CEO. Billing, Drive and roles below Co-CEO." },
-  { id: "MANAGER", name: "Manager", rank: 3, summary: "Invites people, manages Mentors and Members, runs the task board, models and devices." },
+  { id: "MANAGER", name: "Manager", rank: 3, summary: "Invites people, manages Mentors and Members, runs the task board, models, devices and connected accounts." },
   { id: "MENTOR", name: "Mentor", rank: 2, summary: "Reviews uploads into Google Drive and assigns tasks to Members." },
   { id: "MEMBER", name: "Member", rank: 1, summary: "Picks up tasks and uploads photos and videos for review." },
 ];
@@ -45,6 +45,7 @@ const MIN_ROLE = {
   "tasks.manageAll": "MANAGER",
   "creators.manage": "MANAGER",
   "devices.manage": "MANAGER",
+  "accounts.manage": "MANAGER",
   "integrations.manage": "CO_CEO",
   "scheduler.publish": "MENTOR",
   "chat.pingEveryone": "MENTOR",

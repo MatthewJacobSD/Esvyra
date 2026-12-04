@@ -10,6 +10,7 @@ Campaign operations workspace for agencies and creative teams. React + Vite fron
 - Post scheduler (Drive + Sheet, ramp cadence, Metricool/Meta)
 - Campaigns, tasks, creators, payouts
 - Organisations, devices
+- External accounts: many Instagram professional accounts per workspace, each with its own official sign-in (see `docs/accounts.md`)
 - Realtime chat
 - Legal pages, security headers, CSRF protection
 
@@ -41,6 +42,7 @@ npm run db:studio
 ## Documentation
 
 - `AUDIT.md` — project audit
+- `docs/accounts.md` — external accounts, and what Esvyra does and doesn't automate
 - `SECURITY.md` — security policy
 - `COMPLIANCE.md` — compliance notes
 - `design.md` — design rules

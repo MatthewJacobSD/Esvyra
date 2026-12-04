@@ -1,3 +1,7 @@
+import { publishBlocker } from "@esvyra/shared/accounts";
+import { prisma } from "../../db.js";
+import { accessTokenFor, recordFailure } from "../../lib/accounts/index.js";
+import { instagramConfigured, publish as publishToInstagramAccount } from "../../lib/accounts/instagram.js";
 import { PublishError } from "./metricool.js";
 
 // Meta Graph API for Facebook Pages and Instagram professional accounts linked
@@ -10,6 +14,8 @@ const VERSION = process.env.META_GRAPH_VERSION ?? "v25.0";
 const GRAPH = `https://graph.facebook.com/${VERSION}`;
 
 export const metaConfigured = Boolean(process.env.META_ACCESS_TOKEN);
+// Brands can also publish to Instagram through an account connected in Accounts.
+export const metaUsable = () => metaConfigured || instagramConfigured();
 
 async function graph(path, { token, method = "GET", params = {} } = {}) {
   const body = new URLSearchParams({ ...params, access_token: token });
@@ -60,11 +66,34 @@ async function publishInstagram(p, { caption, mediaUrl, isVideo }) {
   return done.id;
 }
 
+// Instagram through the brand's own connected account (Accounts page).
+async function publishWithAccount(brand, { caption, mediaUrl, isVideo }) {
+  const account = await prisma.externalAccount.findUnique({ where: { id: brand.accountId } });
+  const blocker = publishBlocker(account);
+  if (blocker) throw new PublishError(blocker, { retry: false });
+  if (account.provider !== "instagram") throw new PublishError("The linked account isn't an Instagram account.", { retry: false });
+  const token = await accessTokenFor(account.id);
+  if (!token) throw new PublishError(`@${account.username} has no stored sign-in. Reconnect it in Accounts.`, { retry: false });
+  try {
+    return await publishToInstagramAccount({ token, igUserId: account.externalId, caption, mediaUrl, isVideo });
+  } catch (err) {
+    if (err.kind === "revoked") await recordFailure(account.id, err).catch(() => {});
+    throw new PublishError(err.message, { retry: Boolean(err.retry) });
+  }
+}
+
 // Publishes now to every network on the brand. Returns ids joined by commas.
+// Instagram goes through the brand's connected account when it has one, and
+// otherwise through the server token and the brand's Facebook Page (as before).
 export async function publishWithMeta({ brand, post, caption, mediaUrl }) {
-  if (!brand.metaPageId) throw new PublishError("Add the Facebook Page id to this brand first.", { retry: false });
-  const p = await page(brand.metaPageId);
   const isVideo = post.mimeType.startsWith("video/");
+  const viaAccount = Boolean(brand.accountId);
+  const needsPage = brand.networks.includes("facebook") || (brand.networks.includes("instagram") && !viaAccount);
+  let p = null;
+  if (needsPage) {
+    if (!brand.metaPageId) throw new PublishError("Add the Facebook Page id to this brand first.", { retry: false });
+    p = await page(brand.metaPageId);
+  }
   const ids = [];
   if (brand.networks.includes("facebook")) {
     const r = isVideo
@@ -73,7 +102,8 @@ export async function publishWithMeta({ brand, post, caption, mediaUrl }) {
     ids.push(`fb:${r.post_id ?? r.id}`);
   }
   if (brand.networks.includes("instagram")) {
-    ids.push(`ig:${await publishInstagram(p, { caption, mediaUrl, isVideo })}`);
+    const id = viaAccount ? await publishWithAccount(brand, { caption, mediaUrl, isVideo }) : await publishInstagram(p, { caption, mediaUrl, isVideo });
+    ids.push(`ig:${id}`);
   }
   return { externalId: ids.join(",") };
 }

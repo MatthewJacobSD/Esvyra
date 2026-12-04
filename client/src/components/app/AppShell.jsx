@@ -28,6 +28,7 @@ const NAV_TEAM = [
   { to: "/app/tasks", label: "Task board", icon: "board" },
   { to: "/app/chat", label: "Chat", icon: "chat" },
   { to: "/app/submissions", label: "Uploads", icon: "upload", pending: true },
+  { to: "/app/accounts", label: "Accounts", icon: "profile" },
   { to: "/app/devices", label: "Devices", icon: "phone" },
   { to: "/app/team", label: "Team and roles", icon: "team" },
 ];

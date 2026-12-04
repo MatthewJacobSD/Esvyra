@@ -146,6 +146,11 @@ export default function Integrations() {
                   <h3 className="integ__name">{i.name}</h3>
                   <p className="integ__desc">{i.description}</p>
                   {i.connected && i.account && <p className="integ__account"><Icon name="profile" size={13} /> {i.account}</p>}
+                  {i.accounts !== undefined && (
+                    <p className="integ__account">
+                      <Icon name="profile" size={13} /> {i.accounts} {i.accounts === 1 ? "account" : "accounts"} signed in · <Link to="/app/accounts">Manage accounts</Link>
+                    </p>
+                  )}
                   {i.id === "google-drive" && i.connected && (
                     <p className="integ__account">
                       <Icon name="calendar" size={13} />{" "}

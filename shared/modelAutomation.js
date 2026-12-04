@@ -108,7 +108,7 @@ export function automationStages(f) {
       : b.publisher === "DRY_RUN"
         ? { status: "warn", text: `${b.name} is in dry run: posts are recorded, nothing is published.` }
         : f.integrationName && !f.integrationConnected
-          ? { status: "fail", text: `Turn on ${f.integrationName} in Integrations to go live.` }
+          ? { status: "fail", text: f.integrationText ?? `Turn on ${f.integrationName} in Integrations to go live.` }
           : { status: "done", text: `Posting to ${b.name} through ${b.publisherLabel ?? b.publisher}.` };
 
   const online = f.devices.filter((d) => d.status !== "offline").length;
