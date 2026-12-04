@@ -244,8 +244,13 @@ function Thumb({ workspaceId, s }) {
   const base = (import.meta.env.VITE_API_ORIGIN ?? "").replace(/\/$/, "");
   return (
     <div className="thumb" ref={ref}>
-      {url && s.kind === "PHOTO" && <img src={base + url} alt="" loading="lazy" />}
-      {url && s.kind === "VIDEO" && <video src={base + url} preload="metadata" muted controls />}
+      {url && s.kind === "PHOTO" && (
+        <>
+          <img className="thumb__bg" src={base + url} alt="" aria-hidden="true" />
+          <img className="thumb__media" src={base + url} alt="" loading="lazy" />
+        </>
+      )}
+      {url && s.kind === "VIDEO" && <video className="thumb__media" src={base + url} preload="metadata" muted controls />}
       {!url && <Icon name={s.kind === "VIDEO" ? "video" : "photo"} size={26} />}
     </div>
   );
