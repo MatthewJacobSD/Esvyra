@@ -8,9 +8,9 @@
 export const ROLES = [
   { id: "CEO", name: "CEO", rank: 5, summary: "Owns the workspace. Billing, Drive, settings and every role." },
   { id: "CO_CEO", name: "Co-CEO", rank: 4, summary: "Runs the workspace with the CEO. Billing, Drive and roles below Co-CEO." },
-  { id: "MANAGER", name: "Manager", rank: 3, summary: "Invites people, manages Mentors and Members, reviews and removes uploads." },
-  { id: "MENTOR", name: "Mentor", rank: 2, summary: "Reviews uploads: approves them into Google Drive or sends them back." },
-  { id: "MEMBER", name: "Member", rank: 1, summary: "Uploads photos and videos. Uploads wait for a Mentor or above to approve." },
+  { id: "MANAGER", name: "Manager", rank: 3, summary: "Invites people, manages Mentors and Members, runs the task board, models and devices." },
+  { id: "MENTOR", name: "Mentor", rank: 2, summary: "Reviews uploads into Google Drive and assigns tasks to Members." },
+  { id: "MEMBER", name: "Member", rank: 1, summary: "Picks up tasks and uploads photos and videos for review." },
 ];
 
 export const ROLE_IDS = ROLES.map((r) => r.id);
@@ -41,6 +41,12 @@ const MIN_ROLE = {
   "submissions.viewAll": "MENTOR",
   "submissions.deleteAny": "MANAGER",
   "audit.view": "MANAGER",
+  "tasks.create": "MENTOR",
+  "tasks.manageAll": "MANAGER",
+  "creators.manage": "MANAGER",
+  "devices.manage": "MANAGER",
+  "integrations.manage": "CO_CEO",
+  "scheduler.publish": "MENTOR",
 };
 
 export const PERMISSIONS = Object.keys(MIN_ROLE);

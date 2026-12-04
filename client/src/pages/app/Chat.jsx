@@ -1,137 +1,388 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { roleName } from "@esvyra/shared/roles";
 import AppShell from "../../components/app/AppShell.jsx";
 import Icon from "../../components/app/icons.jsx";
 import { useWorkspace } from "../../components/app/useMe.js";
+import Avatar from "../../components/Avatar.jsx";
 import { Skeleton } from "../../components/brand/Loader.jsx";
 import { toast } from "../../components/feedback/toast.js";
 import { api } from "../../lib/api.js";
-import { connectRealtime } from "../../lib/realtime.js";
+import { connectRealtime, joinRoom, sendTyping, useRealtimeStatus } from "../../lib/realtime.js";
 import { useSession } from "../../lib/useSession.js";
+import "./Chat.css";
+
+const timeFmt = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
+const dayFmt = new Intl.DateTimeFormat(undefined, { weekday: "long", day: "numeric", month: "long" });
+const shortFmt = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" });
+
+function when(iso) {
+  const d = new Date(iso);
+  return d.toDateString() === new Date().toDateString() ? timeFmt.format(d) : shortFmt.format(d);
+}
+
+function dayLabel(d) {
+  const today = new Date();
+  const y = new Date(today);
+  y.setDate(today.getDate() - 1);
+  if (d.toDateString() === today.toDateString()) return "Today";
+  if (d.toDateString() === y.toDateString()) return "Yesterday";
+  return dayFmt.format(d);
+}
+
+// Sender runs: consecutive messages from one person within 5 minutes share a header.
+function groupMessages(messages) {
+  const out = [];
+  let lastDay = "";
+  for (const m of messages) {
+    const d = new Date(m.createdAt);
+    const day = d.toDateString();
+    if (day !== lastDay) {
+      out.push({ type: "day", key: `day-${day}`, label: dayLabel(d) });
+      lastDay = day;
+    }
+    const prev = out[out.length - 1];
+    if (prev?.type === "run" && prev.sender?.id === m.sender?.id && d - new Date(prev.items[prev.items.length - 1].createdAt) < 5 * 60_000) {
+      prev.items.push(m);
+    } else {
+      out.push({ type: "run", key: m.clientId ?? m.id, sender: m.sender, items: [m] });
+    }
+  }
+  return out;
+}
+
+function NewConversation({ members, meId, onClose, onCreate }) {
+  const ref = useRef(null);
+  const [picked, setPicked] = useState([]);
+  const [name, setName] = useState("");
+  const [q, setQ] = useState("");
+  useEffect(() => ref.current?.showModal(), []);
+  const others = members.filter((m) => m.userId !== meId && `${m.name ?? ""} ${m.email}`.toLowerCase().includes(q.toLowerCase()));
+  const group = picked.length > 1;
+  const toggle = (id) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+  return (
+    <dialog ref={ref} className="dlg" onClose={onClose} aria-labelledby="newchat-title">
+      <form
+        method="dialog"
+        className="dlg__body"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!picked.length) return;
+          onCreate(group ? { kind: "group", name: name.trim(), memberIds: picked } : { kind: "direct", memberIds: picked });
+        }}
+      >
+        <h2 id="newchat-title" className="dlg__title">New conversation</h2>
+        <p className="muted small">Pick one person for a direct message, or several for a group.</p>
+        <input className="input" placeholder="Search people" value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
+        <ul className="pick-list" role="listbox" aria-multiselectable="true">
+          {others.length === 0 && <li className="muted small">No one else in this workspace yet. Invite people from Team and roles.</li>}
+          {others.map((m) => (
+            <li key={m.userId}>
+              <label className={`pick${picked.includes(m.userId) ? " is-on" : ""}`}>
+                <input type="checkbox" checked={picked.includes(m.userId)} onChange={() => toggle(m.userId)} />
+                <Avatar name={m.name || m.email} size={30} src="" />
+                <span className="pick__text">
+                  <strong>{m.name || m.email}</strong>
+                  <small>{roleName(m.role)}</small>
+                </span>
+              </label>
+            </li>
+          ))}
+        </ul>
+        {group && <input className="input" placeholder="Group name, for example Shoot crew" value={name} onChange={(e) => setName(e.target.value)} required maxLength={80} />}
+        <div className="dlg__actions">
+          <button type="button" className="btn-g" onClick={() => ref.current?.close()}>Cancel</button>
+          <button type="submit" className="btn-d" disabled={!picked.length || (group && !name.trim())}>
+            {group ? `Create group of ${picked.length + 1}` : "Start chat"}
+          </button>
+        </div>
+      </form>
+    </dialog>
+  );
+}
 
 export default function Chat() {
   const session = useSession();
   const { me: account, workspace, error: meError } = useWorkspace(Boolean(session));
+  const meId = account?.user?.id ?? session?.user?.id;
+  const live = useRealtimeStatus();
   const [rooms, setRooms] = useState(null);
+  const [online, setOnline] = useState([]);
+  const [members, setMembers] = useState([]);
   const [active, setActive] = useState(null);
-  const [messages, setMessages] = useState([]);
+  const [messages, setMessages] = useState(null);
+  const [more, setMore] = useState(false);
   const [text, setText] = useState("");
-  const [busy, setBusy] = useState("");
-  const [newRoom, setNewRoom] = useState("");
-  const wsRef = useRef(null);
+  const [typing, setTyping] = useState({});
+  const [unread, setUnread] = useState({});
+  const [composer, setComposer] = useState(false);
+  const scroller = useRef(null);
+  const stick = useRef(true);
+  const lastTyping = useRef(0);
+  const activeRef = useRef(active);
+  activeRef.current = active;
 
-  const loadRooms = useCallback(() => {
+  const loadRooms = useCallback(async () => {
     if (!workspace) return;
-    api(`/workspaces/${workspace.id}/chat/rooms`).then((d) => {
+    try {
+      const d = await api(`/workspaces/${workspace.id}/chat/rooms`);
       setRooms(d.rooms);
-      if (!active && d.rooms.length) setActive(d.rooms[0].id);
-    }).catch((err) => { toast.error("Couldn't load rooms", { body: err.message }); setRooms([]); });
+      setOnline(d.online ?? []);
+      d.rooms.forEach((r) => joinRoom(r.id));
+      setActive((a) => a ?? d.rooms[0]?.id ?? null);
+    } catch (err) {
+      toast.error("Couldn't load conversations", { body: err.message });
+      setRooms([]);
+    }
+  }, [workspace?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    loadRooms();
+    if (workspace) api(`/workspaces/${workspace.id}/members`).then((d) => setMembers(d.members ?? [])).catch(() => {});
+  }, [loadRooms]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!workspace || !active) return;
+    setMessages(null);
+    stick.current = true;
+    setUnread((u) => ({ ...u, [active]: 0 }));
+    api(`/workspaces/${workspace.id}/chat/rooms/${active}/messages`)
+      .then((d) => {
+        setMessages(d.messages);
+        setMore(d.more);
+      })
+      .catch((err) => toast.error("Couldn't load messages", { body: err.message }));
   }, [workspace?.id, active]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(loadRooms, [loadRooms]);
-
-  const loadMessages = useCallback(() => {
-    if (!workspace || !active) return;
-    api(`/workspaces/${workspace.id}/chat/rooms/${active}/messages`).then((d) => setMessages(d.messages)).catch((err) => toast.error("Couldn't load messages", { body: err.message }));
-  }, [workspace?.id, active]);
-
-  useEffect(loadMessages, [loadMessages]);
-
+  // Live events: messages, typing, presence, new rooms.
   useEffect(() => {
-    if (!active) return;
-    const cleanup = connectRealtime((msg) => {
-      if (msg.type === "chat.message" && msg.payload?.roomId === active) {
-        setMessages((ms) => [...ms, msg.payload.message]);
+    if (!workspace) return;
+    const timers = {};
+    return connectRealtime((msg) => {
+      const p = msg.payload ?? {};
+      if (msg.type === "chat.message") {
+        const m = p.message;
+        setRooms((rs) => {
+          if (!rs) return rs;
+          const next = rs.map((r) => (r.id === p.roomId ? { ...r, lastMessage: { body: m.body, at: m.createdAt, sender: m.sender?.name } } : r));
+          const team = next.filter((r) => r.kind === "team");
+          const rest = next.filter((r) => r.kind !== "team").sort((a, b) => new Date(b.lastMessage?.at ?? b.createdAt) - new Date(a.lastMessage?.at ?? a.createdAt));
+          return [...team, ...rest];
+        });
+        if (p.roomId === activeRef.current) {
+          setMessages((ms) => {
+            if (!ms) return ms;
+            if (ms.some((x) => x.id === m.id)) return ms;
+            const i = m.clientId ? ms.findIndex((x) => x.clientId === m.clientId) : -1;
+            if (i >= 0) return ms.map((x, j) => (j === i ? m : x));
+            return [...ms, m];
+          });
+          setTyping((t) => ({ ...t, [m.sender?.id]: undefined }));
+        } else if (m.sender?.id !== meId) {
+          setUnread((u) => ({ ...u, [p.roomId]: (u[p.roomId] ?? 0) + 1 }));
+        }
       }
+      if (msg.type === "chat.typing" && p.roomId === activeRef.current) {
+        const id = p.user.id;
+        setTyping((t) => ({ ...t, [id]: p.user.name }));
+        clearTimeout(timers[id]);
+        timers[id] = setTimeout(() => setTyping((t) => ({ ...t, [id]: undefined })), 4000);
+      }
+      if (msg.type === "presence" && p.workspaceId === workspace.id) setOnline(p.online);
+      if (msg.type === "chat.room") loadRooms();
+      if (msg.type === "ready") loadRooms();
     });
-    // join room over a separate socket is handled by connectRealtime? We'll send join via a dedicated socket.
-    return cleanup;
-  }, [active]);
+  }, [workspace?.id, meId, loadRooms]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Dedicated socket for room join
   useEffect(() => {
-    if (!active || !session) return;
-    let ws;
-    let closed = false;
-    (async () => {
-      const { data } = (await (await import("../../lib/supabase.js")).supabase?.auth.getSession()) ?? { data: {} };
-      const token = data?.session?.access_token;
-      if (!token || closed) return;
-      const base = (import.meta.env.VITE_API_ORIGIN ?? window.location.origin).replace(/\/$/, "").replace(/^http/, "ws");
-      ws = new WebSocket(`${base}/ws?token=${encodeURIComponent(token)}`);
-      ws.onopen = () => ws.send(JSON.stringify({ type: "join", roomId: active }));
-      wsRef.current = ws;
-    })();
-    return () => { closed = true; ws?.close(); };
-  }, [active, session]);
+    const el = scroller.current;
+    if (el && stick.current) el.scrollTop = el.scrollHeight;
+  }, [messages, typing]);
+
+  async function loadOlder() {
+    const first = messages?.[0];
+    if (!first) return;
+    const el = scroller.current;
+    const h = el?.scrollHeight ?? 0;
+    const d = await api(`/workspaces/${workspace.id}/chat/rooms/${active}/messages?before=${encodeURIComponent(first.createdAt)}`);
+    stick.current = false;
+    setMessages((ms) => [...d.messages, ...ms]);
+    setMore(d.more);
+    requestAnimationFrame(() => el && (el.scrollTop = el.scrollHeight - h));
+  }
 
   async function send(e) {
     e.preventDefault();
-    if (!text.trim() || !active) return;
-    setBusy("send");
+    const body = text.trim();
+    if (!body || !active) return;
+    const clientId = Math.random().toString(36).slice(2);
+    const me = members.find((m) => m.userId === meId);
+    const optimistic = { id: clientId, clientId, roomId: active, body, sender: { id: meId, name: me?.name || me?.email || "You" }, createdAt: new Date().toISOString(), pending: true };
+    stick.current = true;
+    setMessages((ms) => [...(ms ?? []), optimistic]);
+    setText("");
     try {
-      await api(`/workspaces/${workspace.id}/chat/rooms/${active}/messages`, { method: "POST", body: { body: text.trim() } });
-      setText("");
+      const { message } = await api(`/workspaces/${workspace.id}/chat/rooms/${active}/messages`, { method: "POST", body: { body, clientId } });
+      setMessages((ms) => {
+        if (ms.some((x) => x.id === message.id)) return ms.filter((x) => x.clientId !== clientId || x.id === message.id);
+        return ms.map((x) => (x.clientId === clientId ? message : x));
+      });
     } catch (err) {
-      toast.error("Couldn't send", { body: err.message });
-    } finally {
-      setBusy("");
+      setMessages((ms) => ms.map((x) => (x.clientId === clientId ? { ...x, pending: false, failed: true } : x)));
+      toast.error("Message not sent", { body: err.message });
     }
   }
 
-  async function createRoom(e) {
-    e.preventDefault();
-    if (!newRoom.trim()) return;
+  function onType(e) {
+    setText(e.target.value);
+    if (Date.now() - lastTyping.current > 2500) {
+      lastTyping.current = Date.now();
+      sendTyping(active);
+    }
+  }
+
+  async function create(body) {
     try {
-      const { room } = await api(`/workspaces/${workspace.id}/chat/rooms`, { method: "POST", body: { name: newRoom.trim() } });
-      setNewRoom("");
-      setRooms((rs) => [room, ...(rs ?? [])]);
+      const { room } = await api(`/workspaces/${workspace.id}/chat/rooms`, { method: "POST", body });
+      setComposer(false);
+      joinRoom(room.id);
+      setRooms((rs) => [...(rs ?? []).filter((r) => r.id !== room.id), room].sort((a) => (a.kind === "team" ? -1 : 0)));
       setActive(room.id);
-      toast.success("Room created");
     } catch (err) {
-      toast.error("Couldn't create room", { body: err.message });
+      toast.error("Couldn't start that conversation", { body: err.message });
     }
   }
 
-  if (meError) return <AppShell eyebrow="Chat" title="Chat"><p className="alert alert--error">{meError}</p></AppShell>;
-  if (!account) return <AppShell eyebrow="Chat" title="Chat"><div className="box"><Skeleton h={16} w="60%" /><Skeleton h={16} w="45%" style={{ marginTop: 14 }} /></div></AppShell>;
-  if (!workspace) return <AppShell eyebrow="Chat" title="Chat"><div className="box"><p className="muted">Create a workspace first.</p></div></AppShell>;
+  const groups = useMemo(() => groupMessages(messages ?? []), [messages]);
+  const activeRoom = rooms?.find((r) => r.id === active);
+  const whoTyping = Object.values(typing).filter(Boolean);
+  const onlineSet = new Set(online);
 
-  const activeRoom = (rooms ?? []).find((r) => r.id === active);
-
-  return (
-    <AppShell eyebrow={workspace.name} title="Chat">
-      <div className="chat">
-        <aside className="chat__rooms">
-          <form className="chat__new" onSubmit={createRoom}>
-            <input placeholder="New room name" value={newRoom} onChange={(e) => setNewRoom(e.target.value)} />
-            <button type="submit" className="btn-d btn-sm">Create</button>
-          </form>
-          {!rooms ? <Skeleton h={16} w="80%" /> : rooms.map((r) => (
-            <button key={r.id} type="button" className={`chat__room${r.id === active ? " is-active" : ""}`} onClick={() => setActive(r.id)}>
-              <strong>{r.name}</strong>
-              <small>{r.members.length} members</small>
-            </button>
-          ))}
-        </aside>
-        <section className="chat__main">
-          <header className="chat__head"><h2>{activeRoom?.name ?? "Select a room"}</h2></header>
-          <div className="chat__messages">
-            {messages.map((m) => (
-              <div key={m.id} className="chat__msg">
-                <strong>{m.sender?.name ?? "Unknown"}</strong>
-                <p>{m.body}</p>
-                <time>{new Date(m.createdAt).toLocaleTimeString()}</time>
-              </div>
-            ))}
-          </div>
-          {active && (
-            <form className="chat__send" onSubmit={send}>
-              <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Type a message…" />
-              <button type="submit" className="btn-d" disabled={busy === "send"}>{busy === "send" ? "Sending…" : "Send"}</button>
-            </form>
-          )}
-        </section>
-      </div>
+  const shell = (children) => (
+    <AppShell eyebrow={workspace?.name ?? "Chat"} title="Chat" wide>
+      {children}
     </AppShell>
+  );
+  if (meError) return shell(<p className="alert alert--error">{meError}</p>);
+  if (!account) return shell(<div className="box"><Skeleton h={16} w="60%" /></div>);
+  if (!workspace) return shell(<div className="box"><p className="muted">Create a workspace first.</p></div>);
+
+  const roomSubtitle = (r) => {
+    if (r.kind === "team") return `Everyone in ${workspace.name}`;
+    if (r.kind === "direct") {
+      const other = r.members.find((m) => m.id !== meId);
+      return other && onlineSet.has(other.id) ? "Online" : "Direct message";
+    }
+    return `${r.members.length} people`;
+  };
+
+  return shell(
+    <div className={`chat${active ? " has-active" : ""}`}>
+      <aside className="chat__rail" aria-label="Conversations">
+        <div className="chat__rail-head">
+          <span className="chat__rail-title">Conversations</span>
+          <button type="button" className="btn-d btn-sm" onClick={() => setComposer(true)}>
+            <Icon name="plus" size={14} /> New
+          </button>
+        </div>
+        <ul className="chat__list">
+          {!rooms && [0, 1, 2].map((i) => <li key={i} className="chat__item"><Skeleton h={14} w="70%" /></li>)}
+          {rooms?.map((r) => {
+            const other = r.kind === "direct" ? r.members.find((m) => m.id !== meId) : null;
+            return (
+              <li key={r.id}>
+                <button type="button" className={`chat__item${r.id === active ? " is-active" : ""}`} onClick={() => setActive(r.id)} aria-current={r.id === active ? "true" : undefined}>
+                  <span className="chat__item-mark">
+                    {r.kind === "team" ? <span className="chat__hash">#</span> : r.kind === "group" ? <span className="chat__hash"><Icon name="team" size={15} /></span> : <Avatar name={r.name} size={34} src="" />}
+                    {other && onlineSet.has(other.id) && <span className="chat__dot" aria-label="Online" />}
+                  </span>
+                  <span className="chat__item-text">
+                    <span className="chat__item-top">
+                      <strong>{r.name}</strong>
+                      {r.lastMessage && <time>{when(r.lastMessage.at)}</time>}
+                    </span>
+                    <span className="chat__item-last">{r.lastMessage ? `${r.lastMessage.sender}: ${r.lastMessage.body}` : roomSubtitle(r)}</span>
+                  </span>
+                  {unread[r.id] > 0 && <span className="chat__badge" aria-label={`${unread[r.id]} unread`}>{unread[r.id]}</span>}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </aside>
+
+      <section className="chat__main" aria-label={activeRoom?.name ?? "Messages"}>
+        <header className="chat__head">
+          <button type="button" className="chat__back btn-g btn-sm" onClick={() => setActive(null)} aria-label="Back to conversations">←</button>
+          <div>
+            <h2>{activeRoom?.name ?? "Pick a conversation"}</h2>
+            {activeRoom && <p className="chat__sub">{roomSubtitle(activeRoom)}</p>}
+          </div>
+          <span className={`live live--${live}`} title={live === "open" ? "Messages arrive instantly" : "Reconnecting…"}>
+            <span className="live__dot" /> {live === "open" ? "Live" : live === "connecting" ? "Connecting" : "Offline"}
+          </span>
+        </header>
+
+        <div className="chat__scroll" ref={scroller} onScroll={(e) => {
+          const el = e.currentTarget;
+          stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+        }}>
+          {more && <button type="button" className="chat__older btn-g btn-sm" onClick={loadOlder}>Load earlier messages</button>}
+          {!messages && active && <div className="chat__loading"><Skeleton h={14} w="50%" /><Skeleton h={14} w="35%" /></div>}
+          {messages?.length === 0 && (
+            <div className="chat__empty">
+              <strong>No messages yet</strong>
+              <p className="muted">Say hello. Everyone in this conversation sees it right away.</p>
+            </div>
+          )}
+          {groups.map((g) =>
+            g.type === "day" ? (
+              <div key={g.key} className="chat__day"><span>{g.label}</span></div>
+            ) : (
+              <div key={g.key} className={`chat__run${g.sender?.id === meId ? " is-me" : ""}`}>
+                <Avatar name={g.sender?.name} size={32} src="" />
+                <div className="chat__run-body">
+                  <div className="chat__run-head">
+                    <strong>{g.sender?.id === meId ? "You" : g.sender?.name}</strong>
+                    <time>{timeFmt.format(new Date(g.items[0].createdAt))}</time>
+                  </div>
+                  {g.items.map((m) => (
+                    <p key={m.clientId ?? m.id} className={`chat__bubble${m.pending ? " is-pending" : ""}${m.failed ? " is-failed" : ""}`}>
+                      {m.body}
+                      {m.failed && <span className="chat__fail"> Not sent</span>}
+                    </p>
+                  ))}
+                </div>
+              </div>
+            ),
+          )}
+        </div>
+
+        <div className="chat__typing" aria-live="polite">
+          {whoTyping.length > 0 && <span>{whoTyping.join(", ")} {whoTyping.length > 1 ? "are" : "is"} typing…</span>}
+        </div>
+
+        {active && (
+          <form className="chat__send" onSubmit={send}>
+            <textarea
+              rows={1}
+              value={text}
+              onChange={onType}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  e.currentTarget.form.requestSubmit();
+                }
+              }}
+              placeholder={`Message ${activeRoom?.kind === "team" ? "the team" : activeRoom?.name ?? ""}`}
+              aria-label="Message"
+              maxLength={4000}
+            />
+            <button type="submit" className="btn-d" disabled={!text.trim()}>Send</button>
+          </form>
+        )}
+      </section>
+
+      {composer && <NewConversation members={members} meId={meId} onClose={() => setComposer(false)} onCreate={create} />}
+    </div>,
   );
 }

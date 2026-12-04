@@ -103,9 +103,16 @@ export function driveError(err) {
   return new HttpError(502, "Google Drive didn't respond. Try again in a moment.");
 }
 
+export const teamFolderName = (workspaceName) => `Esvyra · ${workspaceName}`;
+
+// Keeps the Drive folder name in step with the workspace name.
+export async function renameTeamFolder(drive, folderId, workspaceName) {
+  await drive.files.update({ fileId: folderId, requestBody: { name: teamFolderName(workspaceName) }, fields: "id" });
+}
+
 export async function createFolders(drive, workspaceName) {
   const root = await drive.files.create({
-    requestBody: { name: `Esvyra · ${workspaceName}`, mimeType: FOLDER },
+    requestBody: { name: teamFolderName(workspaceName), mimeType: FOLDER },
     fields: "id",
   });
   const pending = await drive.files.create({

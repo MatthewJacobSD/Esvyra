@@ -193,8 +193,10 @@ function Settings({ workspace }) {
     e.preventDefault();
     setBusy(true);
     try {
-      await api(`/workspaces/${workspace.id}`, { method: "PATCH", body: { name } });
-      toast.success("Workspace renamed");
+      const r = await api(`/workspaces/${workspace.id}`, { method: "PATCH", body: { name } });
+      toast.success("Workspace renamed", {
+        body: r.driveFolder === "renamed" ? `The Google Drive folder is now “Esvyra · ${name}”.` : r.driveFolder === "failed" ? "The Google Drive folder kept its old name. Rename it in Drive if you need to." : undefined,
+      });
       await refreshMe();
     } catch (err) {
       toast.error("Couldn't rename", { body: err.message });
