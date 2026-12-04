@@ -9,7 +9,8 @@ Campaign operations workspace for agencies and creative teams. React + Vite fron
 - Google Drive uploads with review workflow
 - Post scheduler (Drive + Sheet, ramp cadence, Metricool/Meta)
 - Campaigns, tasks, creators, payouts
-- Organisations, devices
+- Organisations
+- Devices: physical and virtual, agent pairing with per-device tokens and heartbeats
 - External accounts: many Instagram professional accounts per workspace, each with its own official sign-in (see `docs/accounts.md`)
 - Realtime chat
 - Legal pages, security headers, CSRF protection
@@ -43,6 +44,7 @@ npm run db:studio
 
 - `AUDIT.md` — project audit
 - `docs/accounts.md` — external accounts, and what Esvyra does and doesn't automate
+- `docs/devices.md` — device pairing and the agent heartbeat protocol
 - `SECURITY.md` — security policy
 - `COMPLIANCE.md` — compliance notes
 - `design.md` — design rules

@@ -6,6 +6,7 @@ import { googleConfigured, listFolder, moveFile, readCaptionSheet } from "./goog
 import { signedMediaUrl } from "./media.js";
 import { runDueAutomations } from "./automations.js";
 import { refreshDueAccounts } from "../lib/accounts/index.js";
+import { markStaleDevicesOffline } from "../routes/devices.js";
 import { checkStatus, handOff, PUBLISHERS, publishNow } from "./publishers/index.js";
 
 const MAX_ATTEMPTS = 3;
@@ -237,6 +238,7 @@ export async function tick(now = new Date()) {
   try {
     // Hourly at most: refresh Instagram sign-ins close to expiry, mark run-out ones expired.
     await refreshDueAccounts(now).catch((err) => console.error("[accounts] refresh step failed:", err));
+    await markStaleDevicesOffline(now).catch((err) => console.error("[devices] stale check failed:", err));
     await publishDue(now);
     await confirmHandedOff(now);
     await runDueAutomations(now);
