@@ -163,14 +163,12 @@ input[type="date"].input { color-scheme: inherit; }
 .sel.is-open .sel__chev { transform: rotate(180deg); }
 .sel__icon { display: inline-grid; place-items: center; flex: none; width: 18px; }
 .sel--sm .sel__btn { min-height: 30px; padding: 0 0.55rem 0 0.65rem; font-size: 0.8rem; border-radius: var(--r-sm); }
-.sel__pop { position: absolute; z-index: 80; top: calc(100% + 6px); left: 0; min-width: 100%; width: max-content; max-width: min(360px, 90vw); padding: 5px; border: 1px solid var(--line-2); border-radius: var(--r-lg); background: var(--ink-2); box-shadow: var(--shadow-pop); animation: sel-in 0.14s var(--ease); }
-.sel__pop--end { left: auto; right: 0; }
-.sel__pop.is-up { top: auto; bottom: calc(100% + 6px); }
+.sel__pop { position: fixed; z-index: 120; display: flex; flex-direction: column; width: max-content; max-width: min(360px, 90vw); padding: 5px; border: 1px solid var(--line-2); border-radius: var(--r-lg); background: var(--ink-2); box-shadow: var(--shadow-pop); animation: sel-in 0.14s var(--ease); }
 @keyframes sel-in { from { opacity: 0; transform: translateY(-4px); } }
 .sel__search { width: 100%; min-height: 34px; margin-bottom: 4px; padding: 0 0.65rem; border: 1px solid var(--line); border-radius: var(--r); background: var(--ink); color: var(--foam); font: inherit; font-size: 0.85rem; }
 .sel__search:focus { outline: none; border-color: var(--gold); }
 .sel__list, .sel__sub { list-style: none; margin: 0; padding: 0; }
-.sel__list { max-height: 280px; overflow-y: auto; overscroll-behavior: contain; }
+.sel__list { max-height: 280px; min-height: 0; flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; }
 .sel__group { padding: 0.5rem 0.6rem 0.25rem; font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--faint); }
 .sel__opt { display: flex; align-items: center; gap: 0.55rem; min-height: 34px; padding: 0.35rem 0.6rem; border-radius: var(--r-sm); font-size: 0.86rem; cursor: pointer; }
 .sel__opt.is-active { background: var(--wash-2); }
@@ -183,7 +181,7 @@ input[type="date"].input { color-scheme: inherit; }
 /* Native selects that remain get the same look. */
 select.input { border-radius: var(--r); cursor: pointer; }
 .side__ws-select .sel__btn { min-height: 24px; padding: 0; border: 0; background: none; box-shadow: none; font-weight: 600; font-size: 0.86rem; }
-.side__ws-select .sel__pop { min-width: 210px; }
+.side__ws-pop { min-width: 210px; }
 
 /* Empty states */
 .empty-hero { display: grid; justify-items: center; gap: 0.6rem; padding: clamp(2rem, 6vw, 3.5rem) 1.5rem; text-align: center; }
@@ -249,3 +247,36 @@ select.input { border-radius: var(--r); cursor: pointer; }
   .dlg[open], .sel__pop { animation: none; }
   .integ:hover { transform: none; }
 }
+
+/* Date picker (components/app/DatePicker.jsx) */
+.datep { position: relative; min-width: 0; }
+.datep__btn { padding-right: 2.2rem; }
+.datep.is-open .datep__btn { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 18%, transparent); }
+.datep__icon { flex: none; color: var(--gold); }
+.datep__clear { position: absolute; top: 50%; right: 0.45rem; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--r-sm); background: none; color: var(--faint); cursor: pointer; transform: translateY(-50%); }
+.datep__clear:hover { background: var(--wash-2); color: var(--foam); }
+.datep__pop { position: fixed; z-index: 120; width: 296px; padding: 0.75rem; border: 1px solid var(--line-2); border-radius: var(--r-lg); background: var(--ink-2); color: var(--foam); box-shadow: var(--shadow-pop); animation: sel-in 0.14s var(--ease); overflow: auto; }
+.datep__head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.5rem; }
+.datep__month { font-family: var(--font-display); font-size: 1.05rem; font-weight: 500; letter-spacing: -0.01em; }
+.datep__nav { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 1px solid var(--line); border-radius: var(--r); background: none; color: var(--muted); cursor: pointer; transition: background 0.15s, color 0.15s, border-color 0.15s; }
+.datep__nav:hover { background: var(--wash-2); color: var(--foam); border-color: var(--line-2); }
+.datep__grid { width: 100%; border-collapse: separate; border-spacing: 2px; table-layout: fixed; }
+.datep__grid th { padding: 0.25rem 0 0.35rem; font-family: var(--font-mono); font-size: 0.62rem; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); text-align: center; }
+.datep__grid td { padding: 0; text-align: center; }
+.datep__day { position: relative; width: 100%; aspect-ratio: 1; padding: 0; border: 1px solid transparent; border-radius: var(--r); background: none; color: var(--foam); font: inherit; font-size: 0.84rem; font-variant-numeric: tabular-nums; cursor: pointer; transition: background 0.12s, border-color 0.12s, color 0.12s; }
+.datep__day:hover { background: var(--wash-2); }
+.datep__day:focus-visible { outline: none; border-color: color-mix(in srgb, var(--gold) 60%, transparent); }
+.datep__day.is-outside { color: var(--faint); opacity: 0.55; }
+.datep__day.is-today { color: var(--gold); font-weight: 700; }
+.datep__day.is-today::after { content: ""; position: absolute; left: 50%; bottom: 4px; width: 4px; height: 4px; border-radius: 50%; background: currentColor; transform: translateX(-50%); }
+.datep__day.is-selected { background: var(--gold); border-color: var(--gold); color: var(--gold-ink); font-weight: 700; }
+.datep__day.is-selected::after { background: var(--gold-ink); }
+.datep__day:disabled { opacity: 0.3; cursor: not-allowed; background: none; }
+.datep__foot { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.6rem; padding-top: 0.6rem; border-top: 1px solid var(--line); }
+.datep__quick { padding: 0.3rem 0.6rem; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--muted); font: inherit; font-size: 0.76rem; font-weight: 600; cursor: pointer; transition: background 0.15s, color 0.15s, border-color 0.15s; }
+.datep__quick:hover:not(:disabled) { background: var(--gold-soft); border-color: color-mix(in srgb, var(--gold) 45%, transparent); color: var(--gold); }
+.datep__quick:disabled { opacity: 0.4; cursor: not-allowed; }
+.datep__quick--clear { margin-left: auto; }
+.datep__quick--clear:hover { background: color-mix(in srgb, var(--bad) 10%, transparent) !important; border-color: color-mix(in srgb, var(--bad) 40%, transparent) !important; color: var(--bad) !important; }
+[data-theme="light"] .app .datep__pop, [data-theme="light"] .app .sel__pop { background: #fff; }
+@media (prefers-reduced-motion: reduce) { .datep__pop { animation: none; } }

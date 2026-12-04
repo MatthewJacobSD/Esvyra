@@ -1,4 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { floatingHost, useAnchoredPosition } from "./floating.js";
 
 /**
  * Styled dropdown that behaves like a native select for keyboard and screen
@@ -7,16 +9,17 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
  * options: [{ value, label, hint?, icon?, disabled? }] or groups:
  *          [{ group: "Android", options: [...] }]
  */
-export default function Select({ value, onChange, options, placeholder = "Choose…", ariaLabel, id, disabled = false, size = "md", className = "", searchable = false, align = "start" }) {
+export default function Select({ value, onChange, options, placeholder = "Choose…", ariaLabel, id, disabled = false, size = "md", className = "", searchable = false, align = "start", popClassName = "" }) {
   const autoId = useId();
   const btnId = id ?? `sel-${autoId}`;
   const listId = `${btnId}-list`;
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const [query, setQuery] = useState("");
-  const [up, setUp] = useState(false);
   const root = useRef(null);
+  const pop = useRef(null);
   const list = useRef(null);
+  const pos = useAnchoredPosition(open, root, pop, { align, gap: 6, matchWidth: true });
   const typed = useRef({ text: "", at: 0 });
 
   const flat = [];
@@ -31,15 +34,13 @@ export default function Select({ value, onChange, options, placeholder = "Choose
 
   useEffect(() => {
     if (!open) return;
-    const onDown = (e) => !root.current?.contains(e.target) && setOpen(false);
+    const onDown = (e) => !root.current?.contains(e.target) && !pop.current?.contains(e.target) && setOpen(false);
     document.addEventListener("pointerdown", onDown);
     return () => document.removeEventListener("pointerdown", onDown);
   }, [open]);
 
   useLayoutEffect(() => {
     if (!open) return;
-    const r = root.current?.getBoundingClientRect();
-    setUp(r ? window.innerHeight - r.bottom < 280 && r.top > 280 : false);
     setActive(Math.max(0, flat.findIndex((o) => o.value === value)));
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -119,8 +120,8 @@ export default function Select({ value, onChange, options, placeholder = "Choose
         <span className={`sel__value${current ? "" : " is-placeholder"}`}>{current?.label ?? placeholder}</span>
         <svg className="sel__chev" width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
       </button>
-      {open && (
-        <div className={`sel__pop${up ? " is-up" : ""} sel__pop--${align}`}>
+      {open && createPortal(
+        <div ref={pop} className={`sel__pop${pos.up ? " is-up" : ""} ${popClassName}`} style={pos.style}>
           {searchable && (
             <input
               className="sel__search"
@@ -171,7 +172,8 @@ export default function Select({ value, onChange, options, placeholder = "Choose
               </li>
             ))}
           </ul>
-        </div>
+        </div>,
+        floatingHost(root.current),
       )}
     </div>
   );

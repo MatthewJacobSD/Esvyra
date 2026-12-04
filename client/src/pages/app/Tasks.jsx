@@ -3,6 +3,7 @@ import { can, rankOf, ROLES, roleName } from "@esvyra/shared/roles";
 import AppShell from "../../components/app/AppShell.jsx";
 import Icon from "../../components/app/icons.jsx";
 import Select from "../../components/app/Select.jsx";
+import DatePicker from "../../components/app/DatePicker.jsx";
 import { useWorkspace } from "../../components/app/useMe.js";
 import Avatar from "../../components/Avatar.jsx";
 import { Skeleton } from "../../components/brand/Loader.jsx";
@@ -121,10 +122,10 @@ function TaskDialog({ task, members, me, myRole, onClose, onSaved }) {
             <span className="label">Priority</span>
             <Select ariaLabel="Priority" value={form.priority} onChange={set("priority")} options={["high", "medium", "low"].map((p) => ({ value: p, label: PRIORITY[p], icon: <span className={`prio-dot prio-dot--${p}`} /> }))} />
           </div>
-          <label className="field">
+          <div className="field">
             <span className="label">Due</span>
-            <input className="input" type="date" value={form.dueDate} onChange={set("dueDate")} />
-          </label>
+            <DatePicker ariaLabel="Due date" value={form.dueDate} onChange={set("dueDate")} placeholder="No due date" />
+          </div>
         </div>
         <div className="dlg__actions">
           <button type="button" className="btn-g" onClick={() => ref.current?.close()}>Cancel</button>
