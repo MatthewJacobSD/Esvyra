@@ -4,6 +4,7 @@ import { broadcastToRoom } from "../realtime.js";
 import { googleConfigured } from "../scheduler/google.js";
 import { PUBLISHERS } from "../scheduler/publishers/index.js";
 import { scheduleBrand, syncBrand } from "../scheduler/service.js";
+import { queueUploads, unqueuedUploads } from "../scheduler/uploads.js";
 
 // What each workflow type checks before it runs (preflight) and what it does.
 // preflight(ctx) -> [{ ok, text }]; run(ctx) -> result JSON. ctx.log(level, message) writes the run log.
@@ -53,6 +54,31 @@ export const STEPS = {
       const r = await scheduleBrand(brand, { limit: settings.limit ?? 20 });
       log("info", `${r.scheduled} post(s) scheduled${r.failed ? `, ${r.failed} failed` : ""}.`);
       return { scheduled: r.scheduled, failed: r.failed };
+    },
+  },
+
+  "media.queue": {
+    async preflight({ workflow }) {
+      const checks = await brandChecks(workflow);
+      const b = workflow.brand;
+      if (!b) return checks;
+      const drive = await prisma.driveConnection.findUnique({ where: { workspaceId: workflow.workspaceId }, select: { workspaceId: true } });
+      checks.push(check(drive, drive ? "Google Drive is connected for uploads." : "Connect Google Drive on the Uploads page first."));
+      const waiting = await unqueuedUploads(b, { since: workflow.createdAt, take: 500 });
+      checks.push(check(true, `${waiting.length} approved upload(s) waiting to be queued.`));
+      return checks;
+    },
+    async run({ workflow, settings, log }) {
+      const b = workflow.brand;
+      const pick = await unqueuedUploads(b, { since: workflow.createdAt, take: settings.maxPerRun ?? 10 });
+      if (!pick.length) {
+        log("info", "No new approved uploads.");
+        return { added: 0, skipped: 0 };
+      }
+      const r = await queueUploads(b, { submissionIds: pick.map((s) => s.id) });
+      log("info", `${r.added} upload(s) added to ${b.name}'s queue.`);
+      for (const s of r.skipped) log("warn", `Skipped an upload: ${s.reason}`);
+      return { added: r.added, skipped: r.skipped.length };
     },
   },
 

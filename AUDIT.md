@@ -32,6 +32,7 @@ Core:
 
 Added from Aries parity work:
 - Post scheduler (Drive + Sheet queue, ramp cadence, Metricool/Meta publishers, worker)
+- Approved uploads can be queued into any brand, by hand or by the `media.queue` workflow (`docs/media.md`)
 - Campaigns
 - Tasks
 - Creators
@@ -86,7 +87,7 @@ Consistent 5-colour tag system across the app:
 - Chat UI is functional but minimal (no typing indicators, read receipts, or file attachments)
 - Realtime presence/typing not implemented
 - No Esvyra agent app ships yet; any agent can pair using the protocol in `docs/devices.md`. Devices don't run work yet (Phase 3)
-- External accounts cover Instagram only; Facebook Pages still use the server token
+- External accounts cover Instagram only; Facebook Pages still use the server token. TikTok and YouTube publishing need their own provider apps and review first
 - Organisations are standalone (not yet wired into workspace tenancy)
 - No comprehensive E2E/a11y suite beyond smoke test
 - Some pages use demo/sample data (Dashboard, Clients, Revenue)

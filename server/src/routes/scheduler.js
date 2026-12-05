@@ -2,13 +2,15 @@ import { Readable } from "node:stream";
 import { Router } from "express";
 import { DEFAULT_AI_LABEL, DEFAULT_CADENCE, isValidTimeZone, validateCadence } from "@esvyra/shared/scheduler";
 import { prisma } from "../db.js";
-import { requireMember, requireUser } from "../lib/auth.js";
+import { requireMember, requireUser, UUID } from "../lib/auth.js";
+import { driveError, driveFor, streamFile } from "../lib/drive.js";
 import { HttpError } from "../lib/errors.js";
 import { requirePermission } from "../lib/permissions.js";
 import { queueScheduleSync } from "../lib/scheduleSync.js";
 import { downloadFile, googleConfigured, googleServiceEmail } from "../scheduler/google.js";
 import { mediaUrlsConfigured, verifyMediaSignature } from "../scheduler/media.js";
 import { PUBLISHERS } from "../scheduler/publishers/index.js";
+import { CAPTION_MAX, queueUploads } from "../scheduler/uploads.js";
 import { cadenceOf, planBrand, scheduleBrand, syncBrand } from "../scheduler/service.js";
 
 // Workspace-scoped scheduler API: /api/workspaces/:workspaceId/scheduler/...
@@ -193,6 +195,22 @@ scheduler.post("/brands/:brandId/schedule", canEdit, async (req, res) => {
   queueScheduleSync(req.workspace.id);
 });
 
+// Add approved uploads from the Uploads page to this brand's post queue.
+scheduler.post("/brands/:brandId/queue-uploads", canEdit, async (req, res) => {
+  const brand = await loadBrand(req);
+  const ids = req.body?.submissionIds;
+  if (!Array.isArray(ids) || !ids.length || ids.length > 50 || !ids.every((id) => typeof id === "string" && UUID.test(id))) {
+    throw new HttpError(422, "Choose between 1 and 50 uploads");
+  }
+  const caption = req.body?.caption;
+  if (caption !== undefined && caption !== null && (typeof caption !== "string" || caption.length > CAPTION_MAX)) {
+    throw new HttpError(422, `The caption can be up to ${CAPTION_MAX} characters`);
+  }
+  const result = await queueUploads(brand, { submissionIds: ids, caption });
+  res.status(result.added ? 201 : 200).json(result);
+  if (result.added) queueScheduleSync(req.workspace.id);
+});
+
 async function loadPost(req) {
   const post = await prisma.socialPost.findFirst({ where: { id: req.params.postId, brand: { workspaceId: req.workspace.id } } });
   if (!post) throw new HttpError(404, "Post not found");
@@ -222,12 +240,33 @@ export const schedulerMedia = Router();
 schedulerMedia.get("/:postId", async (req, res) => {
   const { postId } = req.params;
   if (!verifyMediaSignature(postId, req.query.exp, req.query.sig)) throw new HttpError(403, "Link expired or invalid");
-  const post = await prisma.socialPost.findUnique({ where: { id: postId }, select: { driveFileId: true, mimeType: true, fileName: true } });
+  const post = await prisma.socialPost.findUnique({
+    where: { id: postId },
+    select: { driveFileId: true, mimeType: true, fileName: true, submissionId: true, brand: { select: { workspaceId: true } } },
+  });
   if (!post) throw new HttpError(404, "Not found");
+  res.setHeader("Cache-Control", "private, max-age=3600");
+
+  if (post.submissionId) {
+    // Approved uploads live in the workspace's own Drive, read with its connection.
+    const connection = await prisma.driveConnection.findUnique({ where: { workspaceId: post.brand.workspaceId } });
+    if (!connection) throw new HttpError(409, "Google Drive is no longer connected for this workspace");
+    let upstream;
+    try {
+      upstream = await streamFile(driveFor(connection), post.driveFileId);
+    } catch (err) {
+      throw driveError(err);
+    }
+    res.setHeader("Content-Type", post.mimeType);
+    if (upstream.headers?.["content-length"]) res.setHeader("Content-Length", upstream.headers["content-length"]);
+    upstream.data.on("error", () => res.destroy());
+    upstream.data.pipe(res);
+    return;
+  }
+
   const file = await downloadFile(post.driveFileId);
   res.setHeader("Content-Type", post.mimeType);
   const len = file.headers.get("content-length");
   if (len) res.setHeader("Content-Length", len);
-  res.setHeader("Cache-Control", "private, max-age=3600");
   Readable.fromWeb(file.body).pipe(res);
 });

@@ -21,6 +21,13 @@ export const WORKFLOW_TYPES = [
     settings: { limit: { label: "Most posts per run", min: 1, max: 200, default: 20 } },
   },
   {
+    id: "media.queue",
+    name: "Queue approved uploads",
+    description: "Add uploads approved on the Uploads page since this workflow was made to a brand's post queue, captioned from their note or title.",
+    needs: { brand: true },
+    settings: { maxPerRun: { label: "Most uploads per run", min: 1, max: 50, default: 10 } },
+  },
+  {
     id: "accounts.verify",
     name: "Check account sign-ins",
     description: "Ask each connected account's provider if its sign-in still works, and flag the ones that don't.",

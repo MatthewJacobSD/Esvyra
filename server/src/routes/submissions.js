@@ -43,10 +43,16 @@ function dto(s, me) {
     reviewNote: s.reviewNote,
     createdAt: s.createdAt,
     mine: s.submittedById === me,
+    // Brands whose post queue this upload was added to.
+    queuedIn: (s.posts ?? []).map((p) => ({ brandId: p.brandId, brandName: p.brand?.name, status: p.status })),
   };
 }
 
-const include = { submittedBy: true, reviewedBy: true };
+const include = {
+  submittedBy: true,
+  reviewedBy: true,
+  posts: { select: { brandId: true, status: true, brand: { select: { name: true } } }, take: 20 },
+};
 
 async function findSubmission(req) {
   const id = req.params.submissionId;
@@ -78,7 +84,15 @@ submissions.get("/", async (req, res) => {
   ]);
   const counts = Object.fromEntries(STATUSES.map((s) => [s, 0]));
   for (const g of grouped) counts[g.status] = g._count._all;
-  res.json({ submissions: items.map((s) => dto(s, req.user.id)), counts, maxMb: MAX_MB });
+  // Brands an approved upload can be queued in, with the account each posts as.
+  const queueTargets = !countOnly && can(req.membership.role, "scheduler.publish")
+    ? (await prisma.socialBrand.findMany({
+        where: { workspaceId: req.workspace.id },
+        orderBy: { createdAt: "asc" },
+        select: { id: true, name: true, paused: true, publisher: true, account: { select: { username: true, status: true } } },
+      })).map((b) => ({ id: b.id, name: b.name, paused: b.paused, publisher: b.publisher, account: b.account }))
+    : [];
+  res.json({ submissions: items.map((s) => dto(s, req.user.id)), counts, maxMb: MAX_MB, queueTargets });
 });
 
 // multipart/form-data: fields "title" and "note" first, then one "file".
@@ -240,7 +254,14 @@ submissions.delete("/:submissionId", async (req, res) => {
       }
     }
   }
-  await prisma.submission.delete({ where: { id: s.id } });
+  // Its file is gone, so posts made from it that haven't gone out can't publish.
+  await prisma.$transaction([
+    prisma.socialPost.updateMany({
+      where: { submissionId: s.id, status: { in: ["QUEUED", "SCHEDULED", "FAILED"] } },
+      data: { status: "SKIPPED", scheduledFor: null, error: "The upload was deleted." },
+    }),
+    prisma.submission.delete({ where: { id: s.id } }),
+  ]);
   if (!ownPending) await audit(null, req, "submission.deleted", { targetUserId: s.submittedById, targetLabel: s.title });
   res.status(204).end();
 });

@@ -256,10 +256,70 @@ function Thumb({ workspaceId, s }) {
   );
 }
 
-function SubmissionCard({ workspaceId, s, role, onChanged }) {
+// Adds an approved upload to a brand's post queue. The brand's linked account
+// is shown so it's clear which Instagram account it will post as.
+function QueueForm({ workspaceId, s, targets, onDone, onCancel }) {
+  const queued = new Set((s.queuedIn ?? []).map((q) => q.brandId));
+  const open = targets.filter((t) => !queued.has(t.id));
+  const [brandId, setBrandId] = useState(open[0]?.id ?? "");
+  const [caption, setCaption] = useState(s.note || s.title || "");
+  const [busy, setBusy] = useState(false);
+  if (!open.length) {
+    return <p className="sub__queue muted">Already in every brand's queue.</p>;
+  }
+  const brand = open.find((t) => t.id === brandId);
+  async function add() {
+    setBusy(true);
+    try {
+      const r = await api(`/workspaces/${workspaceId}/scheduler/brands/${brandId}/queue-uploads`, {
+        method: "POST",
+        body: { submissionIds: [s.id], caption },
+      });
+      if (r.added) toast.success(`Added to ${brand.name}'s queue`, { body: "Schedule it from the Post scheduler." });
+      else toast.info("Not added", { body: r.skipped[0]?.reason });
+      onDone();
+    } catch (err) {
+      toast.error("Couldn't add it", { body: err.message });
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="sub__queue">
+      <label>
+        <span className="label">Brand</span>
+        <select className="input" value={brandId} onChange={(e) => setBrandId(e.target.value)}>
+          {open.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.name}{t.account ? ` · @${t.account.username}` : ""}{t.paused ? " (paused)" : ""}
+            </option>
+          ))}
+        </select>
+      </label>
+      {brand && (
+        <p className="muted sub__hint">
+          {brand.account
+            ? `Posts as @${brand.account.username}${brand.account.status !== "CONNECTED" ? ` (sign-in ${brand.account.status.toLowerCase()})` : ""}.`
+            : `No Instagram account linked; posts go through ${brand.publisher === "METRICOOL" ? "Metricool" : brand.publisher === "DRY_RUN" ? "the dry run" : "the brand's Page"}.`}
+        </p>
+      )}
+      <label>
+        <span className="label">Caption</span>
+        <textarea className="input" rows={3} maxLength={2200} value={caption} onChange={(e) => setCaption(e.target.value)} />
+      </label>
+      <div className="sub__actions">
+        <button type="button" className="btn-d btn-sm" disabled={busy || !caption.trim()} onClick={add}>{busy ? "Adding…" : "Add to queue"}</button>
+        <button type="button" className="btn-g btn-sm" disabled={busy} onClick={onCancel}>Cancel</button>
+      </div>
+    </div>
+  );
+}
+
+function SubmissionCard({ workspaceId, s, role, targets, onChanged }) {
+  const [queueing, setQueueing] = useState(false);
   const [busy, setBusy] = useState(false);
   const reviewer = can(role, "submissions.review") && !s.mine && s.status === "PENDING";
   const removable = (s.mine && s.status === "PENDING") || can(role, "submissions.deleteAny");
+  const queueable = s.status === "APPROVED" && can(role, "scheduler.publish") && targets.length > 0;
 
   async function review(decision) {
     let note;
@@ -326,8 +386,17 @@ function SubmissionCard({ workspaceId, s, role, onChanged }) {
             {s.reviewNote ? `: ${s.reviewNote}` : ""}
           </p>
         )}
-        {(reviewer || removable) && (
+        {s.queuedIn?.length > 0 && (
+          <p className="sub__meta">In the post queue for {s.queuedIn.map((q) => q.brandName).join(", ")}</p>
+        )}
+        {queueing && (
+          <QueueForm workspaceId={workspaceId} s={s} targets={targets} onCancel={() => setQueueing(false)} onDone={() => { setQueueing(false); onChanged(); }} />
+        )}
+        {(reviewer || removable || queueable) && !queueing && (
           <div className="sub__actions">
+            {queueable && (
+              <button type="button" className="btn-g btn-sm" disabled={busy} onClick={() => setQueueing(true)}>Add to post queue</button>
+            )}
             {reviewer && (
               <>
                 <button type="button" className="btn-d btn-sm" disabled={busy} onClick={() => review("approve")}>Approve</button>
@@ -450,7 +519,7 @@ export default function Submissions() {
         ) : (
           <div className="sub-grid pad">
             {data.submissions.map((s) => (
-              <SubmissionCard key={s.id} workspaceId={workspace.id} s={s} role={role} onChanged={load} />
+              <SubmissionCard key={s.id} workspaceId={workspace.id} s={s} role={role} targets={data.queueTargets ?? []} onChanged={load} />
             ))}
           </div>
         )}

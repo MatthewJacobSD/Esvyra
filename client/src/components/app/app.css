@@ -323,6 +323,9 @@ video.thumb__media { background: #000; }
 .sub__review.is-bad { border-left-color: var(--bad); background: color-mix(in srgb, var(--bad) 5%, transparent); }
 .sub__actions { display: flex; gap: 0.4rem; align-items: center; margin-top: 0.45rem; flex-wrap: wrap; }
 .sub__actions .btn-q { margin-left: auto; }
+.sub__queue { display: grid; gap: 0.45rem; margin-top: 0.45rem; padding-top: 0.5rem; border-top: 1px solid var(--line); }
+.sub__queue textarea { resize: vertical; min-height: 4.2rem; }
+.sub__hint { margin: 0; font-size: 0.76rem; }
 
 /* Confirm dialog */
 .confirm { width: min(440px, calc(100vw - 2rem)); padding: 0; border: 1px solid var(--line-2, color-mix(in srgb, var(--foam) 15%, transparent)); border-radius: 8px; background: #141029; color: #f4efe9; box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.7); }

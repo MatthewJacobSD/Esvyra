@@ -199,6 +199,7 @@ model Submission {
   submittedBy User?     @relation("SubmittedBy", fields: [submittedById], references: [id], onDelete: SetNull)
   reviewedBy  User?     @relation("ReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
   campaign    Campaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  posts       SocialPost[]
 
   @@index([workspaceId, status, createdAt])
   @@index([submittedById])
@@ -294,12 +295,18 @@ model SocialPost {
   attempts      Int               @default(0)
   movedToPosted Boolean           @default(false)
   views         Int?
+  // Set when the post came from an approved upload (workspace Drive) rather
+  // than the brand's own Drive folder. Its media is read through the
+  // workspace's Drive connection.
+  submissionId  String?           @db.Uuid
   createdAt     DateTime          @default(now())
   updatedAt     DateTime          @updatedAt
 
-  brand SocialBrand @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  brand      SocialBrand @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  submission Submission? @relation(fields: [submissionId], references: [id], onDelete: SetNull)
 
   @@unique([brandId, driveFileId])
+  @@index([submissionId])
   @@index([status, scheduledFor])
   @@map("social_posts")
 }
