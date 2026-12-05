@@ -156,7 +156,9 @@ export async function scheduleBrand(brand, opts) {
 // ---------- Worker ----------
 
 async function archive(brand, post) {
-  if (brand.publisher === "DRY_RUN" || !brand.postedFolderId || post.movedToPosted) return;
+  // Approved uploads stay where they are in the workspace Drive; only files
+  // from the brand's own folder move to its posted folder.
+  if (brand.publisher === "DRY_RUN" || !brand.postedFolderId || post.movedToPosted || post.submissionId) return;
   try {
     await moveFile(post.driveFileId, brand.driveFolderId, brand.postedFolderId);
     await prisma.socialPost.update({ where: { id: post.id }, data: { movedToPosted: true } });

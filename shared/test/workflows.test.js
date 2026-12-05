@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { describeTrigger, nextRunFor, shouldRetry, validateWorkflow } from "../workflows.js";
+import { describeTrigger, nextRunFor, shouldRetry, validateWorkflow, workflowType } from "../workflows.js";
 
 test("a new workflow needs a known type and a name", () => {
   assert.deepEqual(validateWorkflow({ name: "Weekly", type: "chat.report" }).errors, []);
@@ -32,4 +32,11 @@ test("next run, retry and trigger labels", () => {
   assert.equal(describeTrigger({ kind: "interval", everyMinutes: 1440 }), "Every day");
   assert.equal(describeTrigger({ kind: "interval", everyMinutes: 360 }), "Every 6 hours");
   assert.equal(describeTrigger({ kind: "manual" }), "Run by hand");
+});
+
+test("media.queue needs a brand and caps uploads per run at 50", () => {
+  const t = workflowType("media.queue");
+  assert.equal(t.needs.brand, true);
+  assert.deepEqual(validateWorkflow({ name: "Q", type: "media.queue", settings: {} }).value.settings, { maxPerRun: 10 });
+  assert.ok(validateWorkflow({ name: "Q", type: "media.queue", settings: { maxPerRun: 51 } }).errors.length);
 });

@@ -10,6 +10,7 @@ and logs. Model automations on AI models are separate and unchanged.
 | --- | --- | --- |
 | `brand.sync` | Pulls new files from a brand's Drive folder and caption Sheet into its queue (same as **Sync** in the Post scheduler) | A brand; Google on the server |
 | `brand.schedule` | Gives queued posts slots on the brand's cadence (same as **Schedule**) | A brand that isn't paused; its publisher connected |
+| `media.queue` | Adds uploads approved since the workflow was made to a brand's queue, captioned from their note or title | A brand; Google Drive connected on the Uploads page |
 | `accounts.verify` | Checks each connected account's sign-in with its provider and flags failures | Connected accounts |
 | `chat.report` | Posts published / scheduled / failed counts per brand to a chat room | A team or group room |
 
